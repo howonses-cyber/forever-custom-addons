@@ -1,10 +1,10 @@
 {
-  "checked": "2026-11-27T21:10:20.352399+00:00",
+  "checked": "2026-11-28T22:09:43.292130+00:00",
   "coverage": {
     "profiles": 28,
     "expected": 28,
     "rows": 4283,
-    "details": 3305
+    "details": 3323
   },
   "profiles": [
     {
@@ -12,84 +12,84 @@
       "slots": 14,
       "rows": 140,
       "title": "Arms Warrior Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "4f03ed44860806b53be8c768874e3d9a73cdfa77eb2284bca35cc773c2037c57"
+      "htmlSha256": "b4213258dd27d016c797c5714b0ebddaf68026706ad03149e199f65443016c99"
     },
     {
       "spec": "WARRIOR:fury",
       "slots": 16,
       "rows": 160,
       "title": "Fury Warrior Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "e7c977ad2bd3381e77e8c3ea5ead252a923cf283931c2493f6d55da52c6e4f59"
+      "htmlSha256": "03f58cc7b46618480a7e6dae0837e3715b61110d53a0315e5ded96af9d328106"
     },
     {
       "spec": "WARRIOR:protection",
       "slots": 15,
       "rows": 150,
       "title": "Protection (Survival) Warrior Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "7ff6ba57f5d259987d961ac6acc498f6b5cd2f18e809b25deb7082919e5c6092"
+      "htmlSha256": "aae9c12034774a046b4a7004fa01842876dc57291d67eacf202c4cf4da566260"
     },
     {
       "spec": "PALADIN:holy",
       "slots": 14,
       "rows": 140,
       "title": "Holy Paladin Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "d4ba3cc21ad12eb12045a45b7377e12c6fdf47a3f62e24bb7eec62d96415c646"
+      "htmlSha256": "00d9ed1321feb619d32867166462d07550c25084dc24e6ca839ececcf459a812"
     },
     {
       "spec": "PALADIN:protection",
       "slots": 15,
       "rows": 141,
       "title": "Protection (Survival) Paladin Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "e05ba7bd612b7ae2afcd265323d7056352ddbc14afb946750f940a50c159c0a6"
+      "htmlSha256": "4025b1b00e2db0346af11aba276b2994c7876cd4ffccbf457cbfeca8bc4498f0"
     },
     {
       "spec": "PALADIN:retribution",
       "slots": 13,
       "rows": 130,
       "title": "Retribution Paladin Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "b994bd064d54ef49ef124a7477f35fff3e1013689320791c3fcf0577579e6564"
+      "htmlSha256": "bdcef18f6569533ceabf17667826debd4de7d58194a38d04f046245069aacebc"
     },
     {
       "spec": "HUNTER:beast-mastery",
       "slots": 16,
       "rows": 160,
       "title": "Beast Mastery Hunter Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "acd11d547b30e17d3adebf02c4d5513027ecfc0902e50645e746a764b9463f6f"
+      "htmlSha256": "fcef16b3512af206f42cf23e6bacb233ef333a7787338e9fff073018ed944ca1"
     },
     {
       "spec": "HUNTER:marksmanship",
       "slots": 16,
       "rows": 160,
       "title": "Marksmanship Hunter Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "4232fb2fa6e8526c177d0d97cf0cbe3328b277a1c52cc0d4d4dcbfa420a6dc8e"
+      "htmlSha256": "2435b90826ef6f1c9ce810cc2f4fbe1e2fd8987cf219b3112c7278e6137432c5"
     },
     {
       "spec": "HUNTER:survival",
       "slots": 16,
       "rows": 160,
       "title": "Survival Hunter Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "f18df277bf2ef4e59c0e6cbe8abbcd63f1919363187800ed05319ca14fb92adf"
+      "htmlSha256": "63c6d2bc7d02c48d4615ee87ae75fc3b904000622925bdc96fe588f24f96b96a"
     },
     {
       "spec": "ROGUE:assassination",
       "slots": 15,
       "rows": 150,
       "title": "Assassination Rogue Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "a7aa342afd23725f74a0b5ddf1a58806e62b4b1bc84c6fcd2ee8694f3bcde79b"
+      "htmlSha256": "75adfbcc9b5972e05417f27d4df8981e6d4316586785f7337d3265bdb78191ea"
     },
     {
       "spec": "ROGUE:combat",
       "slots": 15,
       "rows": 150,
       "title": "Combat Rogue Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "bd48143095ebcbb266af4547e981f02ff9de412f508e574c90fe65b468fdda9c"
+      "htmlSha256": "1a8ee7ceb92625fc01eca621358275a0d74e0bf8b5fe331c2d1e7fcbe293a555"
     },
     {
       "spec": "ROGUE:subtlety",
       "slots": 15,
       "rows": 150,
       "title": "Subtlety Rogue Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "e5de758857f45f345a1d3258c642341865b5ea022e48e5a25b65ad3873d5064e"
+      "htmlSha256": "f5983b18d6ba9335769903a3ce174466b1d5d4c94d62d9244c62e5abbe97fa4b"
     },
     {
       "spec": "PRIEST:discipline",
@@ -117,21 +117,21 @@
       "slots": 15,
       "rows": 150,
       "title": "Elemental Shaman Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "f1b0d550abd4a5dccd3e20a1aa9ff430ae90cf28b370b960b818d15dcd560502"
+      "htmlSha256": "6b85d55a741b06f8e91a15b8dc10a1480755fcf5271746ab41af090d4d684fa7"
     },
     {
       "spec": "SHAMAN:enhancement",
       "slots": 15,
       "rows": 150,
       "title": "Enhancement Shaman Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "083b2e9bea39f0332c8bef0819d041ffe5c994765d937a83992ed016c67a3b34"
+      "htmlSha256": "88b6a7f7d5b927a8af46dba0c0ebf8e208a32f1b44a57ba19f3dbdff57e625df"
     },
     {
       "spec": "SHAMAN:restoration",
       "slots": 15,
       "rows": 150,
       "title": "Restoration Shaman Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "a67142ed90887f3dc2bf813df6091ec9c89892108234ca8b6bcf238a4fb79082"
+      "htmlSha256": "139aa7c2c01f9880b89332afe4dccf246e29501cba0f3a9d738e3b427e43dc22"
     },
     {
       "spec": "MAGE:arcane",
@@ -180,34 +180,34 @@
       "slots": 16,
       "rows": 151,
       "title": "Balance Druid Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "8406befffd46f1d3b626e69df3c6408644048b247b26aaef99780571f46cb8bd"
+      "htmlSha256": "5d3ec81798aa31ce747180c17906af28f292553cf58df481ba4ae6fad543465c"
     },
     {
       "spec": "DRUID:feral-cat",
       "slots": 15,
       "rows": 150,
       "title": "Feral (Cat) Druid Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "0f99cb396417122ac98ba8fc68dd3bd93f1a40ad1264814510af6c55d898f92c"
+      "htmlSha256": "56be18250dc332372e7fb586fd48ac99bf5550f557fdbe5f764c3a991b600459"
     },
     {
       "spec": "DRUID:feral-bear",
       "slots": 15,
       "rows": 150,
       "title": "Feral (Bear) Druid Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "f08f0165b7803ec103579155f60e7fd08ae7cce37b0c518e24eb0b013a10d926"
+      "htmlSha256": "11d3419ed70aa954341ca9ac58481cb45c98564fa586080fc41094fca65c8cc1"
     },
     {
       "spec": "DRUID:restoration",
       "slots": 16,
       "rows": 151,
       "title": "Restoration Druid Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg",
-      "htmlSha256": "036df820af0c84d6f96df784216255261b9fdbf7bf55ff51f2c3b714854de51f"
+      "htmlSha256": "e2bc9044d64c9e350fe5cd3cf91dbf8c5033f6628967d66aa7eb4c0597d5cd9e"
     }
   ],
   "database": {
     "url": "https://raw.githubusercontent.com/wowsims/forever/master/assets/database/db.json",
-    "sha256": "cb96c71f127b9df3fe9f3119f6a623b99017c7129ec210aec626fe9f57c21838",
-    "matched": 4048,
+    "sha256": "1981c5fcee1e10265ba90436df9411c251892d39212f5aff98e3de3b44985234",
+    "matched": 4050,
     "license": "MIT"
   }
 }
