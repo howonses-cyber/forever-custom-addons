@@ -32,6 +32,8 @@ on:
       - 'scripts/build_quest_v297.py'
       - 'scripts/build_quest_v298.py'
       - 'scripts/build_quest_v299.py'
+      - 'scripts/build_quest_v302.py'
+      - 'scripts/quest_v3.0.2_delta.gz.b64'
       - 'scripts/build_quest_v301.py'
       - 'scripts/quest_v3.0.1_delta.gz.b64'
       - 'scripts/quest301/**'
@@ -76,36 +78,22 @@ jobs:
           set -euo pipefail
           visibility="$(gh repo view "$GH_REPO" --json visibility --jq .visibility)"
           test "$visibility" = PUBLIC || { echo 'Public GitHub repository is required.' >&2; exit 1; }
-      - name: Reconstruct reviewed Quest Guide V3.0.1 from pinned Forever sources
+      - name: Reconstruct reviewed Quest Guide V3.0.2 offline rewards
         run: |
           set -euo pipefail
-          if ! test -f addons/ForeverQuestGuide_Forever_v3.0.1_SourceCoverage.zip; then
-            if ! test -f addons/ForeverQuestGuide_Forever_v3.0.0_AllDungeons.zip; then
+          if ! test -f addons/ForeverQuestGuide_Forever_v3.0.2_OfflineRewards.zip; then
+            if ! test -f addons/ForeverQuestGuide_Forever_v3.0.1_SourceCoverage.zip; then
               curl --fail --location --retry 3 --max-time 120 \
-                'https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100075-run46264538381-try1/ForeverQuestGuide_Forever_v3.0.0_AllDungeons.zip' \
-                -o addons/ForeverQuestGuide_Forever_v3.0.0_AllDungeons.zip
+                'https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100077-run46266961657-try1/ForeverQuestGuide_Forever_v3.0.1_SourceCoverage.zip' \
+                -o addons/ForeverQuestGuide_Forever_v3.0.1_SourceCoverage.zip
             fi
-            echo '0c5db7fd7600dbe629f67157a51a1c1048873bc68922798da3a1a27e45c28cda  addons/ForeverQuestGuide_Forever_v3.0.0_AllDungeons.zip' | sha256sum -c -
-            SRC="$RUNNER_TEMP/quest301-sources"
-            mkdir -p "$SRC"
-            pinned_checkout() {
-              local name="$1" repo="$2" sha="$3"
-              git init -q "$SRC/$name"
-              git -C "$SRC/$name" remote add origin "https://github.com/$repo.git"
-              git -C "$SRC/$name" fetch --depth=1 origin "$sha"
-              git -C "$SRC/$name" checkout --detach FETCH_HEAD
-              test "$(git -C "$SRC/$name" rev-parse HEAD)" = "$sha"
-            }
-            pinned_checkout questie Questie/QuestieDB 46d104c6a783afb088b25ff2fd335e04af51a266
-            pinned_checkout everything wheelbarrel00/EverythingQuests 0917ef65f1c5519072ba3b394449a89c70f46ea8
-            pinned_checkout norgannon zmarotrix/NorgannonDB d3d144a8b2d32ae7fb6a0390141f35b3aa55d216
-            chmod +x "$SRC/questie/tools/lua-binary/linux-x64/lua"
-            python3 scripts/build_quest_v301.py --sources "$SRC"
+            echo '3527fff6cf16ef47f615e89ac8e5122919404215d0a85c1a646db0cd73004d5a  addons/ForeverQuestGuide_Forever_v3.0.1_SourceCoverage.zip' | sha256sum -c -
+            python3 scripts/build_quest_v302.py
           fi
-          unzip -tq addons/ForeverQuestGuide_Forever_v3.0.1_SourceCoverage.zip
-          unzip -p addons/ForeverQuestGuide_Forever_v3.0.1_SourceCoverage.zip ForeverDungeonQuestGuide/ForeverDungeonQuestGuide.toc | grep -Fx '## Version: 3.0.1'
-          rm -f addons/ForeverQuestGuide_Forever_v3.0.0_AllDungeons.zip
-          sha256sum addons/ForeverQuestGuide_Forever_v3.0.1_SourceCoverage.zip
+          unzip -tq addons/ForeverQuestGuide_Forever_v3.0.2_OfflineRewards.zip
+          unzip -p addons/ForeverQuestGuide_Forever_v3.0.2_OfflineRewards.zip ForeverDungeonQuestGuide/ForeverDungeonQuestGuide.toc | grep -Fx '## Version: 3.0.2'
+          rm -f addons/ForeverQuestGuide_Forever_v3.0.1_SourceCoverage.zip
+          sha256sum addons/ForeverQuestGuide_Forever_v3.0.2_OfflineRewards.zip
 
       - name: Verify Quest Guide with native Lua 5.1 and LuaJIT mock suites
         uses: actions/setup-python@v5
@@ -116,7 +104,7 @@ jobs:
           set -euo pipefail
           python -m pip install 'lupa==2.8'
           mkdir -p verify_build
-          unzip -q addons/ForeverQuestGuide_Forever_v3.0.1_SourceCoverage.zip -d verify_build
+          unzip -q addons/ForeverQuestGuide_Forever_v3.0.2_OfflineRewards.zip -d verify_build
           python verify_build/ForeverDungeonQuestGuide/tests/fetch_native_chat_fixture.py --destination verify_build/native_chat
           python verify_build/ForeverDungeonQuestGuide/tests/run_compatibility.py \
             --addon-root verify_build/ForeverDungeonQuestGuide \
@@ -126,10 +114,10 @@ jobs:
       - name: Preserve verified Quest Guide package and evidence
         uses: actions/upload-artifact@v4
         with:
-          name: ForeverQuestGuide-v3.0.1-verified
+          name: ForeverQuestGuide-v3.0.2-verified
           path: |
-            addons/ForeverQuestGuide_Forever_v3.0.1_SourceCoverage.zip
-            verify_build/ForeverDungeonQuestGuide/Docs/SourceCoverage_v301.csv
+            addons/ForeverQuestGuide_Forever_v3.0.2_OfflineRewards.zip
+            verify_build/ForeverDungeonQuestGuide/Docs/RewardCoverage_v302.json
             verify_build/regression.json
           if-no-files-found: error
           retention-days: 30
@@ -168,7 +156,7 @@ jobs:
           new = {a['id']: a for a in json.load(open('dist/catalog.json'))['apps']}
           target = 'forever-dungeon-quest-guide'
           assert old.keys() == new.keys(), 'unexpected addon set change'
-          assert new[target]['version'] == '3.0.1'
+          assert new[target]['version'] == '3.0.2'
           assert new[target]['folders'] == old[target]['folders']
           for k in old:
               if k != target:
@@ -189,8 +177,8 @@ jobs:
           mkdir -p verify
           gh release download "$tag" --repo "$GH_REPO" --pattern 'catalog.json' --dir verify
           cmp dist/catalog.json verify/catalog.json
-          gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverQuestGuide_Forever_v3.0.1_SourceCoverage.zip' --dir verify
-          cmp dist/ForeverQuestGuide_Forever_v3.0.1_SourceCoverage.zip verify/ForeverQuestGuide_Forever_v3.0.1_SourceCoverage.zip
+          gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverQuestGuide_Forever_v3.0.2_OfflineRewards.zip' --dir verify
+          cmp dist/ForeverQuestGuide_Forever_v3.0.2_OfflineRewards.zip verify/ForeverQuestGuide_Forever_v3.0.2_OfflineRewards.zip
           gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverBiSAudit_Forever_v0.9.0_GuideRanks_KoreanAcquisition.zip' --dir verify
           cmp dist/ForeverBiSAudit_Forever_v0.9.0_GuideRanks_KoreanAcquisition.zip verify/ForeverBiSAudit_Forever_v0.9.0_GuideRanks_KoreanAcquisition.zip
           gh release edit "$tag" --repo "$GH_REPO" --draft=false --latest
