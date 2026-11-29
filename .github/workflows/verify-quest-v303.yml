@@ -1,0 +1,43 @@
+name: Verify quest guide V3.0.3 candidate
+on:
+  push:
+    branches: [quest-v303-verify]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Build exact candidate from pinned data
+        run: |
+          set -euo pipefail
+          python -m pip install lupa==2.8
+          base64 -d scripts/build_quest_v303_final.py.b64.txt > scripts/build_quest_v303.py
+          echo 'c9e6629103d716fbd1a09417ba65ef3d881196f86cfc8e95ca5b2d1379a40f38  scripts/build_quest_v303.py' | sha256sum -c -
+          python scripts/build_quest_v303.py
+          unzip -tq addons/ForeverQuestGuide_Forever_v3.0.3_PreparationLocations.zip
+          mkdir -p /tmp/quest-v303
+          unzip -q addons/ForeverQuestGuide_Forever_v3.0.3_PreparationLocations.zip -d /tmp/quest-v303
+          cd /tmp/quest-v303/ForeverDungeonQuestGuide
+          python tests/fetch_native_chat_fixture.py --destination /tmp/quest-chat
+          python tests/run_compatibility.py --addon-root . --chat-fixtures /tmp/quest-chat --report /tmp/quest-v303-regression.json
+          cat Docs/PreparationCoverage_v303.json
+          sha256sum "$GITHUB_WORKSPACE/addons/ForeverQuestGuide_Forever_v3.0.3_PreparationLocations.zip"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: quest-guide-v303-verified
+          path: addons/ForeverQuestGuide_Forever_v3.0.3_PreparationLocations.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: quest-guide-v303-evidence
+          path: |
+            /tmp/quest-v303-regression.json
+            /tmp/quest-v303/ForeverDungeonQuestGuide/Docs/PreparationCoverage_v303.*
