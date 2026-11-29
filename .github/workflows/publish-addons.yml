@@ -122,6 +122,25 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Verify new Forever Party Finder on Lua 5.1 and LuaJIT
+        run: |
+          set -euo pipefail
+          echo 'c2e4e2e867ccc07b41d8446dfc64c3a6a34e322cb070234b7d944ee64a5c5ea5  addons/ForeverPartyFinder_Forever_v1.0.0.zip' | sha256sum -c -
+          mkdir -p verify_fpf
+          unzip -q addons/ForeverPartyFinder_Forever_v1.0.0.zip -d verify_fpf
+          python - <<'PY'
+          from pathlib import Path
+          from lupa import lua51, luajit21
+          root = Path('verify_fpf/ForeverPartyFinder').resolve()
+          for engine in (lua51, luajit21):
+              L = engine.LuaRuntime(unpack_returned_tuples=True)
+              for name in ('Catalog.lua','Core.lua','Native.lua','UI.lua','tests/test.lua'):
+                  L.eval('function(p) return assert(loadfile(p)) end')(str(root/name))
+              L.globals().arg = L.table_from([str(root)])
+              L.execute("dofile(arg[1] .. '/tests/test.lua')")
+              print('PASS Party Finder', engine.__name__)
+          PY
+
       - name: Rebuild and verify Forever Party in Raid V1.1.0 native EUI frames
         run: |
           set -euo pipefail
@@ -154,13 +173,13 @@ jobs:
           import json
           old = {a['id']: a for a in json.load(open('catalog.json'))['apps']}
           new = {a['id']: a for a in json.load(open('dist/catalog.json'))['apps']}
-          target = 'forever-dungeon-quest-guide'
-          assert old.keys() == new.keys(), 'unexpected addon set change'
-          assert new[target]['version'] == '3.0.2'
-          assert new[target]['folders'] == old[target]['folders']
+          target = 'forever-party-finder'
+          assert set(new) == set(old) | {target}, 'unexpected addon set change'
+          assert new[target]['version'] == '1.0.0'
+          assert new[target]['folders'] == ['ForeverPartyFinder']
+          assert new[target]['sha256'] == 'c2e4e2e867ccc07b41d8446dfc64c3a6a34e322cb070234b7d944ee64a5c5ea5'
           for k in old:
-              if k != target:
-                  assert old[k]['sha256'] == new[k]['sha256'], f'unrelated addon changed: {k}'
+              assert old[k]['sha256'] == new[k]['sha256'], f'unrelated addon changed: {k}'
           PY
           test "$(find dist -maxdepth 1 -type f -name '*.zip' | wc -l)" -ge 1
       - name: Create draft, verify uploaded assets, publish latest
@@ -177,6 +196,8 @@ jobs:
           mkdir -p verify
           gh release download "$tag" --repo "$GH_REPO" --pattern 'catalog.json' --dir verify
           cmp dist/catalog.json verify/catalog.json
+          gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverPartyFinder_Forever_v1.0.0.zip' --dir verify
+          cmp dist/ForeverPartyFinder_Forever_v1.0.0.zip verify/ForeverPartyFinder_Forever_v1.0.0.zip
           gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverQuestGuide_Forever_v3.0.2_OfflineRewards.zip' --dir verify
           cmp dist/ForeverQuestGuide_Forever_v3.0.2_OfflineRewards.zip verify/ForeverQuestGuide_Forever_v3.0.2_OfflineRewards.zip
           gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverBiSAudit_Forever_v0.9.0_GuideRanks_KoreanAcquisition.zip' --dir verify
