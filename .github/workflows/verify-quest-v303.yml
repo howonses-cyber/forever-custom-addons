@@ -17,8 +17,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install lupa==2.8
-          base64 -d scripts/build_quest_v303_final.py.b64.txt > scripts/build_quest_v303.py
-          echo 'c9e6629103d716fbd1a09417ba65ef3d881196f86cfc8e95ca5b2d1379a40f38  scripts/build_quest_v303.py' | sha256sum -c -
+          echo '92610e97204c4da67b87252707b1181171a8e94c8a156a2d81c9795ac516ce9a  scripts/build_quest_v303.py' | sha256sum -c -
           python scripts/build_quest_v303.py
           unzip -tq addons/ForeverQuestGuide_Forever_v3.0.3_PreparationLocations.zip
           mkdir -p /tmp/quest-v303
