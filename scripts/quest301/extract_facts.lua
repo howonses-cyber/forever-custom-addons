@@ -5,7 +5,12 @@ local addonRoot,eqRoot,norgRoot,outPath,reportPath=assert(arg[1]),assert(arg[2])
 local config=dofile('src/config.lua')
 local flavor=assert(config.flavorByName.Forever)
 local loaded,stats=dofile('generator/flavor.lua').load(flavor,nil,true)
+-- The offline raw loader installs a minimal mock LibStub that does not implement
+-- real library registration. Clear it before importing the standalone client emulator.
+local savedLibStub=rawget(_G,'LibStub')
+_G.LibStub=nil
 local mapLookup=dofile('validators/zones.lua').BuildAreaLookup(flavor)
+_G.LibStub=savedLibStub
 local old={};assert(loadfile(addonRoot..'/KoreanGameData.lua'))('Facts',old)
 local locales={};local input=dofile('generator/l10n-inputs.lua')
 for _,kind in ipairs({'Quest','Npc','Object','Item'}) do
