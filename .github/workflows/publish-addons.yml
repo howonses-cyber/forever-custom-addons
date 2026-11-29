@@ -125,9 +125,9 @@ jobs:
       - name: Verify new Forever Party Finder on Lua 5.1 and LuaJIT
         run: |
           set -euo pipefail
-          echo 'ef06414f33bfee1b47aff6953e19dca3f152d68f3c00dfb689cff27bcc87c4d1  addons/ForeverPartyFinder_Forever_v1.0.3_CompactResize.zip' | sha256sum -c -
+          echo 'de8cc28924e4442a89c69585f9441901bb79e3961f0771b211bb6df44a728b83  addons/ForeverPartyFinder_Forever_v1.0.4_ListingTitles.zip' | sha256sum -c -
           mkdir -p verify_fpf
-          unzip -q addons/ForeverPartyFinder_Forever_v1.0.3_CompactResize.zip -d verify_fpf
+          unzip -q addons/ForeverPartyFinder_Forever_v1.0.4_ListingTitles.zip -d verify_fpf
           python - <<'PY'
           from pathlib import Path
           from lupa import lua51, luajit21
@@ -175,9 +175,9 @@ jobs:
           new = {a['id']: a for a in json.load(open('dist/catalog.json'))['apps']}
           target = 'forever-party-finder'
           assert set(new) == set(old), 'unexpected addon set change'
-          assert new[target]['version'] == '1.0.3'
+          assert new[target]['version'] == '1.0.4'
           assert new[target]['folders'] == old[target]['folders'] == ['ForeverPartyFinder']
-          assert new[target]['sha256'] == 'ef06414f33bfee1b47aff6953e19dca3f152d68f3c00dfb689cff27bcc87c4d1'
+          assert new[target]['sha256'] == 'de8cc28924e4442a89c69585f9441901bb79e3961f0771b211bb6df44a728b83'
           for k in old:
               if k != target:
                   assert old[k]['sha256'] == new[k]['sha256'], f'unrelated addon changed: {k}'
@@ -197,8 +197,8 @@ jobs:
           mkdir -p verify
           gh release download "$tag" --repo "$GH_REPO" --pattern 'catalog.json' --dir verify
           cmp dist/catalog.json verify/catalog.json
-          gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverPartyFinder_Forever_v1.0.3_CompactResize.zip' --dir verify
-          cmp dist/ForeverPartyFinder_Forever_v1.0.3_CompactResize.zip verify/ForeverPartyFinder_Forever_v1.0.3_CompactResize.zip
+          gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverPartyFinder_Forever_v1.0.4_ListingTitles.zip' --dir verify
+          cmp dist/ForeverPartyFinder_Forever_v1.0.4_ListingTitles.zip verify/ForeverPartyFinder_Forever_v1.0.4_ListingTitles.zip
           gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverQuestGuide_Forever_v3.0.2_OfflineRewards.zip' --dir verify
           cmp dist/ForeverQuestGuide_Forever_v3.0.2_OfflineRewards.zip verify/ForeverQuestGuide_Forever_v3.0.2_OfflineRewards.zip
           gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverBiSAudit_Forever_v0.9.0_GuideRanks_KoreanAcquisition.zip' --dir verify
