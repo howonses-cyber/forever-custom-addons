@@ -1,0 +1,27 @@
+name: Verify automatic BiS data refresh
+on:
+  push:
+    branches: [bis-live-verify]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install beautifulsoup4==4.12.3 lupa==2.8
+      - run: python -m unittest discover -s scripts/tests -p test_bis_live_update.py -v
+      - run: python scripts/bis_live_update.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bis-live-candidate
+          path: |
+            addons/ForeverBiSAudit_Forever_v*_LiveDataSync.zip
+            bis-sync/live_candidate.json
+          if-no-files-found: error
