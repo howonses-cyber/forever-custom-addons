@@ -32,6 +32,8 @@ on:
       - 'scripts/build_quest_v297.py'
       - 'scripts/build_quest_v298.py'
       - 'scripts/build_quest_v299.py'
+      - 'scripts/build_quest_v306.py'
+      - 'scripts/quest_v3.0.6_delta.gz.b64'
       - 'scripts/build_quest_v305.py'
       - 'scripts/quest_v3.0.5_delta.gz.b64'
       - 'scripts/build_quest_v304.py'
@@ -88,26 +90,26 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Reconstruct and verify exact reviewed Quest Guide V3.0.5
+      - name: Reconstruct and verify exact reviewed Quest Guide V3.0.6
         run: |
           set -euo pipefail
-          if ! test -f addons/ForeverQuestGuide_Forever_v3.0.5_RouteCoverage.zip; then
-            if ! test -f addons/ForeverQuestGuide_Forever_v3.0.3_PreparationLocations.zip; then
-              curl --fail --location --retry 3 --max-time 120 'https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100087-run46315087675-try1/ForeverQuestGuide_Forever_v3.0.3_PreparationLocations.zip' -o addons/ForeverQuestGuide_Forever_v3.0.3_PreparationLocations.zip
+          if ! test -f addons/ForeverQuestGuide_Forever_v3.0.6_PrerequisiteRoutes.zip; then
+            if ! test -f addons/ForeverQuestGuide_Forever_v3.0.5_RouteCoverage.zip; then
+              curl --fail --location --retry 3 --max-time 120 'https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100089-run46318258880-try1/ForeverQuestGuide_Forever_v3.0.5_RouteCoverage.zip' -o addons/ForeverQuestGuide_Forever_v3.0.5_RouteCoverage.zip
             fi
-            echo 'c90c4dbbea5c4a8c11b73a947cd553ed9a87f2035daccaeb6b8d7e77306200f3  addons/ForeverQuestGuide_Forever_v3.0.3_PreparationLocations.zip' | sha256sum -c -
-            python scripts/build_quest_v305.py
+            echo 'd8226477183ac00bcd11d24bbfc6432c7394a89153a1caa9652322c54e4929b2  addons/ForeverQuestGuide_Forever_v3.0.5_RouteCoverage.zip' | sha256sum -c -
+            python scripts/build_quest_v306.py
           fi
-          echo 'd8226477183ac00bcd11d24bbfc6432c7394a89153a1caa9652322c54e4929b2  addons/ForeverQuestGuide_Forever_v3.0.5_RouteCoverage.zip' | sha256sum -c -
-          unzip -tq addons/ForeverQuestGuide_Forever_v3.0.5_RouteCoverage.zip
-          unzip -p addons/ForeverQuestGuide_Forever_v3.0.5_RouteCoverage.zip ForeverDungeonQuestGuide/ForeverDungeonQuestGuide.toc | grep -Fx '## Version: 3.0.5'
-          rm -f addons/ForeverQuestGuide_Forever_v3.0.3_PreparationLocations.zip
+          echo '78a9ff3710ba08e188e0fea1bf496363d1d6427e6e4dfafb5893365daf82a0f0  addons/ForeverQuestGuide_Forever_v3.0.6_PrerequisiteRoutes.zip' | sha256sum -c -
+          unzip -tq addons/ForeverQuestGuide_Forever_v3.0.6_PrerequisiteRoutes.zip
+          unzip -p addons/ForeverQuestGuide_Forever_v3.0.6_PrerequisiteRoutes.zip ForeverDungeonQuestGuide/ForeverDungeonQuestGuide.toc | grep -Fx '## Version: 3.0.6'
+          rm -f addons/ForeverQuestGuide_Forever_v3.0.5_RouteCoverage.zip
       - name: Run native language and quest guide regressions
         run: |
           set -euo pipefail
           python -m pip install 'lupa==2.8'
           mkdir -p verify_build
-          unzip -q addons/ForeverQuestGuide_Forever_v3.0.5_RouteCoverage.zip -d verify_build
+          unzip -q addons/ForeverQuestGuide_Forever_v3.0.6_PrerequisiteRoutes.zip -d verify_build
           python verify_build/ForeverDungeonQuestGuide/tests/fetch_native_chat_fixture.py --destination verify_build/native_chat
           python verify_build/ForeverDungeonQuestGuide/tests/run_compatibility.py \
             --addon-root verify_build/ForeverDungeonQuestGuide \
@@ -117,9 +119,10 @@ jobs:
       - name: Preserve verified Quest Guide package and evidence
         uses: actions/upload-artifact@v4
         with:
-          name: ForeverQuestGuide-v3.0.5-verified
+          name: ForeverQuestGuide-v3.0.6-verified
           path: |
-            addons/ForeverQuestGuide_Forever_v3.0.5_RouteCoverage.zip
+            addons/ForeverQuestGuide_Forever_v3.0.6_PrerequisiteRoutes.zip
+            verify_build/ForeverDungeonQuestGuide/Docs/PrerequisiteRoutes_v306.md
             verify_build/ForeverDungeonQuestGuide/Docs/RouteCoverage_v305.md
             verify_build/ForeverDungeonQuestGuide/Docs/QuestCatalog_v304.md
             verify_build/ForeverDungeonQuestGuide/Docs/PreparationCoverage_v303.json
@@ -181,9 +184,9 @@ jobs:
           new = {a['id']: a for a in json.load(open('dist/catalog.json'))['apps']}
           target = 'forever-dungeon-quest-guide'
           assert set(new) == set(old), 'unexpected addon set change'
-          assert new[target]['version'] == '3.0.5'
+          assert new[target]['version'] == '3.0.6'
           assert new[target]['folders'] == old[target]['folders'] == ['ForeverDungeonQuestGuide']
-          assert new[target]['sha256'] == 'd8226477183ac00bcd11d24bbfc6432c7394a89153a1caa9652322c54e4929b2'
+          assert new[target]['sha256'] == '78a9ff3710ba08e188e0fea1bf496363d1d6427e6e4dfafb5893365daf82a0f0'
           for k in old:
               if k != target:
                   assert old[k]['sha256'] == new[k]['sha256'], f'unrelated addon changed: {k}'
@@ -205,8 +208,8 @@ jobs:
           cmp dist/catalog.json verify/catalog.json
           gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip' --dir verify
           cmp dist/ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip verify/ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip
-          gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverQuestGuide_Forever_v3.0.5_RouteCoverage.zip' --dir verify
-          cmp dist/ForeverQuestGuide_Forever_v3.0.5_RouteCoverage.zip verify/ForeverQuestGuide_Forever_v3.0.5_RouteCoverage.zip
+          gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverQuestGuide_Forever_v3.0.6_PrerequisiteRoutes.zip' --dir verify
+          cmp dist/ForeverQuestGuide_Forever_v3.0.6_PrerequisiteRoutes.zip verify/ForeverQuestGuide_Forever_v3.0.6_PrerequisiteRoutes.zip
           gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverBiSAudit_Forever_v0.9.0_GuideRanks_KoreanAcquisition.zip' --dir verify
           cmp dist/ForeverBiSAudit_Forever_v0.9.0_GuideRanks_KoreanAcquisition.zip verify/ForeverBiSAudit_Forever_v0.9.0_GuideRanks_KoreanAcquisition.zip
           gh release edit "$tag" --repo "$GH_REPO" --draft=false --latest
