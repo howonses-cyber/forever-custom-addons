@@ -13,7 +13,7 @@ chunk(addon..'/RankedData.lua')('Bis',B)
 chunk(qguide..'/KoreanGameData.lua')('Facts',G)
 chunk(qguide..'/KoreanPlaces.lua')('Facts',G)
 chunk(qguide..'/SourceFactsData.lua')('Facts',G)
-local F=G.sourceFacts or {};local D={};local env={NorgannonDB=D}
+local F=G.sourceFacts or {};local D={index={}};local env={NorgannonDB=D}
 local packed={}
 D._PackedLoader=function(_,kind)
  packed[kind]=packed[kind] or {};local dest=packed[kind]
