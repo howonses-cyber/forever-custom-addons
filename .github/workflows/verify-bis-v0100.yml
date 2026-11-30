@@ -1,0 +1,25 @@
+name: Verify BiS acquisition V0.10.0
+on:
+  push:
+    branches: [bis-v0100-verify]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Extract and verify exact Forever acquisition facts
+        run: |
+          set -euo pipefail
+          python -m pip install lupa==2.8
+          python scripts/build_bis_v0100.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ForeverBiSAudit-v0.10.0-verified
+          path: addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip
+          if-no-files-found: error
