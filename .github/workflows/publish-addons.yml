@@ -54,6 +54,9 @@ on:
       - 'scripts/quest_v2.9.7_delta.gz.b64'
       - 'scripts/quest_v2.9.6_delta.gz.b64'
       - 'scripts/quest_v2.9.5_delta.gz.b64'
+      - 'scripts/build_bis_v0100.py'
+      - 'scripts/extract_bis_acquisition_v0100.lua'
+      - 'scripts/bis_v0100_delta.gz.b64'
       - 'scripts/build_bis_v090.py'
       - 'scripts/bis090/**'
       - 'scripts/build_party_in_raid.py'
@@ -160,15 +163,21 @@ jobs:
           python3 scripts/party_in_raid/tests/test_party.py \
             --addon-root scripts/party_in_raid/ForeverPartyInRaid
 
-      - name: Build and verify Forever BiS V0.9.0
+      - name: Build and verify Forever BiS V0.10.0
         run: |
           set -euo pipefail
-          python3 scripts/build_bis_v090.py
+          if ! test -f addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip; then
+            python3 scripts/build_bis_v0100.py
+          fi
+          echo '04b194e4b7e07908e74f48b8f4de969f338bfa8e60f67d1126d38e138f5a2fdd  addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip' | sha256sum -c -
+          unzip -tq addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip
+          unzip -p addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip ForeverBiSAudit/ForeverBiSAudit.toc | grep -Fx '## Version: 0.10.0'
+          rm -f addons/ForeverBiSAudit_Forever_v0.9.0_GuideRanks_KoreanAcquisition.zip
       - name: Preserve verified BiS package as CI artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ForeverBiSAudit-v0.9.0-verified
-          path: addons/ForeverBiSAudit_Forever_v0.9.0_GuideRanks_KoreanAcquisition.zip
+          name: ForeverBiSAudit-v0.10.0-verified
+          path: addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip
           if-no-files-found: error
           retention-days: 30
 
@@ -185,11 +194,11 @@ jobs:
           import json
           old = {a['id']: a for a in json.load(open('catalog.json'))['apps']}
           new = {a['id']: a for a in json.load(open('dist/catalog.json'))['apps']}
-          target = 'forever-dungeon-quest-guide'
+          target = 'forever-bi-saudit'
           assert set(new) == set(old), 'unexpected addon set change'
-          assert new[target]['version'] == '3.0.7'
-          assert new[target]['folders'] == old[target]['folders'] == ['ForeverDungeonQuestGuide']
-          assert new[target]['sha256'] == '2eaac681e74ab4b707011f902633c835c32c0f86c13d792d32ac822eb053838c'
+          assert new[target]['version'] == '0.10.0'
+          assert new[target]['folders'] == old[target]['folders'] == ['ForeverBiSAudit']
+          assert new[target]['sha256'] == '04b194e4b7e07908e74f48b8f4de969f338bfa8e60f67d1126d38e138f5a2fdd'
           for k in old:
               if k != target:
                   assert old[k]['sha256'] == new[k]['sha256'], f'unrelated addon changed: {k}'
@@ -213,8 +222,8 @@ jobs:
           cmp dist/ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip verify/ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip
           gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip' --dir verify
           cmp dist/ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip verify/ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip
-          gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverBiSAudit_Forever_v0.9.0_GuideRanks_KoreanAcquisition.zip' --dir verify
-          cmp dist/ForeverBiSAudit_Forever_v0.9.0_GuideRanks_KoreanAcquisition.zip verify/ForeverBiSAudit_Forever_v0.9.0_GuideRanks_KoreanAcquisition.zip
+          gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip' --dir verify
+          cmp dist/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip verify/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip
           gh release edit "$tag" --repo "$GH_REPO" --draft=false --latest
           curl --fail --location --retry 3 --retry-delay 2 --max-time 120 \
             "https://github.com/$GH_REPO/releases/latest/download/catalog.json" \
