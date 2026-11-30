@@ -33,6 +33,13 @@ class LiveTests(unittest.TestCase):
     def test_fails_missing_slot(self):
         d,r,o=self.data();p=m.profile(d['rows'][0]);slot=d['rows'][0]['slot'];d['rows']=[x for x in d['rows'] if not (m.profile(x)==p and x['slot']==slot)]
         with self.assertRaises(ValueError):m.validate_snapshot(d,r,o)
+    def test_hold_changed_profile_preserves_records(self):
+        d,r,o=self.data();p=m.profile(d['rows'][0]);slot=d['rows'][0]['slot'];d['rows']=[x for x in d['rows'] if not (m.profile(x)==p and x['slot']==slot)]
+        held={};fresh=m.validate_snapshot(d,r,o,held);self.assertEqual(set(held),{p});self.assertIn(slot,held[p]['missingSlots'])
+        merged=m.merge_rows(fresh,o,held);self.assertEqual([x for x in merged if x['mode']=='reference' and m.profile(x)==p],[x for x in o if x['mode']=='reference' and m.profile(x)==p]);self.assertEqual(merged,m.merge_rows(fresh,merged,held))
+    def test_hold_never_accepts_corrupt_rows(self):
+        d,r,o=self.data();d['rows'][0]['url']='https://example.org/bad'
+        with self.assertRaises(ValueError):m.validate_snapshot(d,r,o,{})
     def test_fails_wrong_database(self):
         d,r,o=self.data();r['database']={'error':'timeout'}
         with self.assertRaises(ValueError):m.validate_snapshot(d,r,o)

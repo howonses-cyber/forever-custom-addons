@@ -30,7 +30,10 @@ def clean(s,n=500):
     assert_ok(not any(ord(c)<32 and c not in '\n\t' for c in s) and '|' not in s,'unsafe source string')
     return s
 
-def validate_snapshot(doc,report,old):
+def validate_snapshot(doc,report,old,held=None):
+    """Validate every raw row. Preserve entire prior profile if its shape drifts.
+    Strict callers reject drift; publishing callers record isolated hold reasons.
+    """
     rows=doc.get('rows',[]); coverage=doc.get('coverage',{}); rc=report.get('coverage',{})
     assert_ok(doc.get('schema')==2 and coverage.get('freshProfiles')==28 and rc.get('profiles')==28,'incomplete live profiles; keep last good release')
     diagnostics=report.get('profiles',[])
@@ -61,12 +64,23 @@ def validate_snapshot(doc,report,old):
     assert_ok(set(groups)==PROFILES and set(oldgroups)==PROFILES,'missing class/spec')
     for p,rs in groups.items():
         prior=oldgroups[p];slots={r['slot'] for r in rs};oldslots={r['slot'] for r in prior}
-        assert_ok(len(rs)>=len(prior)*.80 and len(rs)<=len(prior)*1.35 and len(slots)>=10 and oldslots<=slots,f'profile coverage drift {p}; review required')
         oldids={(r['slot'],r['itemId']) for r in prior};newids={(r['slot'],r['itemId']) for r in rs}
-        assert_ok(len(oldids&newids)>=.60*len(oldids),f'large replacement in {p}; review required')
+        overlap=len(oldids&newids)/max(1,len(oldids))
+        reasons=[]
+        if not (.80*len(prior)<=len(rs)<=1.35*len(prior)):reasons.append('row-count')
+        if len(slots)<10 or not oldslots<=slots:reasons.append('slot-coverage')
+        if overlap<.60:reasons.append('item-overlap')
+        if reasons:
+            info={'reasons':reasons,'previousRows':len(prior),'sourceRows':len(rs),'missingSlots':sorted(oldslots-slots),'newSlots':sorted(slots-oldslots),'itemOverlap':round(overlap,4)}
+            if held is None:raise ValueError(f'profile coverage drift {p}; review required: {info}')
+            held[p]=info
+            print('PROFILE_HELD',p,json.dumps(info,sort_keys=True),flush=True)
+    if held is not None:
+        assert_ok(len(held)<=4,'too many profile changes; preserve whole published addon')
+        return sorted((r for r in rows if profile(r) not in held),key=rankkey)
     return sorted(rows,key=rankkey)
 
-def merge_rows(incoming,old):
+def merge_rows(incoming,old,held=None):
     prior={ident(r):r for r in old if r.get('mode')=='reference'}
     # Preserve exact item-name Korean evidence across rank/profile moves only if consistent.
     names={}; ambiguous=set()
@@ -92,6 +106,9 @@ def merge_rows(incoming,old):
         if r.get('phaseUnknown') and r['status']=='reference':r['status']='unknown'
         r.setdefault('details','')
         out.append(r)
+    # Preserve held profiles byte-for-byte at the record level, including dates.
+    out.extend(r.copy() for r in old if r.get('mode')=='reference' and profile(r) in (held or {}))
+    out.sort(key=rankkey)
     # Curated guides are not replaced by single-site reference data.
     out.extend(r.copy() for r in old if r.get('mode')=='guide')
     return out
@@ -152,9 +169,11 @@ def norg_fetch(dst):
     info=(dst/'data/info.lua').read_text('utf-8');assert_ok('flavor="Forever"' in info and 'interface=16001' in info,'upstream is not the supported Forever client')
     return commit,blobs
 
-def write_rank_data(folder,rows,oldmeta,version,checked):
+def write_rank_data(folder,rows,oldmeta,version,checked,held):
     refs=[r for r in rows if r['mode']=='reference'];guides=[r for r in rows if r['mode']=='guide'];meta=dict(oldmeta)
     meta.update(profiles=len({profile(r) for r in refs}),rows=len(refs),details=sum(bool(r.get('details')) for r in refs),guideRows=len(guides),guideProfiles=len({profile(r) for r in guides}),verifiedKoreanIds=len({r['itemId'] for r in rows if r.get('nameKind')=='verified'}),checked=checked,sourceScores=sum(r.get('rankScore') is not None for r in refs))
+    meta['heldProfiles']={p:True for p in held}
+    meta['freshProfiles']=28-len(held)
     head=['-- Machine-collected reference rankings; reviewed guide rows preserved separately.','local _,B=...','B.legacyCatalog=B.catalog','B.catalog={}','B.rankedMeta='+lua_value(meta),'B.autoMeta='+lua_value({'version':version,'count':len(refs),'policy':'validated source reference refresh; reviewed guide rows unchanged'}),'B.autoItemIds={}']
     scores={}
     for r in rows:
@@ -164,6 +183,41 @@ def write_rank_data(folder,rows,oldmeta,version,checked):
     (folder/'RankedData.lua').write_text('\n'.join(head)+'\n','utf-8')
     (folder/'RankScores.lua').write_text('-- Source display scores, not simulated DPS.\nlocal _,B=...\nlocal scores='+lua_value(scores)+"\nlocal n=0\nfor _,r in ipairs(B.catalog) do if r.mode=='reference' then local k=table.concat({r.class,r.spec,r.slot,r.itemId,r.rank},':');r.rankScore=scores[k];if r.rankScore~=nil then n=n+1 end end end\nB.rankedMeta.sourceScores=n\n",'utf-8')
     return meta
+
+def apply_ui(folder):
+    def update(name, changes):
+        p=folder/name;s=p.read_text('utf-8')
+        for a,b in changes:
+            if b in s:continue
+            assert_ok(a in s,'UI anchor changed: '+name+' / '+a[:100]);s=s.replace(a,b)
+        p.write_text(s,'utf-8')
+    update('RankedRuntime.lua',[
+        ("return ({[1]='1순위',[2]='2순위',[3]='3순위',[4]='상황별'})[r.tier or r.rank] or '참고'", "return ({[1]='1순위',[2]='2순위',[3]='3순위',[4]='상황별'})[r.tier or r.rank] or '등급 미등록'"),
+        ("return r.rank and (r.rank..'위(참고)') or '미확인'", "return r.rank and (r.rank..'순위') or '순위 미등록'"),
+        ("if row.nameKo then return row.nameKo..(row.nameKind=='provisional' and ' (번역 참고)' or '') end", "if row.nameKo and row.nameKind~='provisional' then return row.nameKo end"),
+        ('획득처는 내장 DB 기준입니다.','외부 자료는 관리툴 업데이트로 갱신합니다.'),
+        ("' · 개별 스탯 참고'", "' · ForeverWoW.gg 부위별 순위'"),
+    ])
+    update('UI.lua',[
+        ("reference='스탯 참고 순위'", "reference='부위별 순위'"),
+        ("평가: 외부 사이트의 개별 스탯 참고 순위 (최종 비스 아님)","순위 기준: ForeverWoW.gg 부위별 스탯 평가 · 장비 조합 전체 최적화와 별개"),
+        ("순위: ForeverWoW.gg 참고", "순위: ForeverWoW.gg"),
+        ("개별 스탯 참고 자료이며 최종 비스 순위가 아닙니다.","ForeverWoW.gg 부위별 순위 · 착용 점수와 별개."),
+        ("subtitle:SetText('레이드 이전 장비 · 전문 가이드 / 참고 순위 / 착용 비교')", "subtitle:SetText('레이드 이전 · 외부 자료 갱신: 관리툴')"),
+        ("공식 한글명은 게임 조회 우선 · 참고 순위와 착용 점수는 별개", "공식 한글명은 게임 조회 우선 · 장비 순위와 착용 점수는 별개"),
+        ("전문 가이드 미검증", "전문 가이드 미수록"),
+        (" if B.RankHasAcquisition and not B:RankHasAcquisition(r) then return '경로 자료 없음',1,.72,.36 end", " if B.AcquisitionEvidence then local k=B:AcquisitionEvidence(r);if k=='missing' then return '경로 미등록',1,.72,.36 end end"),
+        (" return '획득 경로',.55,.81,.71", " local k=B.AcquisitionEvidence and B:AcquisitionEvidence(r) or 'ranking'\n if k=='database' then return 'DB 경로',.55,.81,.71 end\n if k=='guide' then return '가이드 경로',.55,.81,.71 end\n return '원문 경로',.72,.78,.86"),
+        (" counts:SetText(string.format('표시 %d개 · %s · %s',n,modeLabels[mode] or '',B:RankHasGuide(B.db.class,B.db.spec) and '전문 가이드 확보' or '전문 가이드 미수록'))", " local held=B.rankedMeta and B.rankedMeta.heldProfiles and B.rankedMeta.heldProfiles[B.db.class..':'..B.db.spec]\n local state=held and '부위별 순위 갱신 보류 · 기존 자료 유지' or (B:RankHasGuide(B.db.class,B.db.spec) and '전문 가이드 확보' or '전문 가이드 미수록')\n counts:SetText(string.format('표시 %d개 · %s · %s',n,modeLabels[mode] or '',state))"),
+    ])
+    update('Acquisition.lua',[
+        ('NorgannonDB 1.9','NorgannonDB'),
+        ("function B:RankHasAcquisition(row)\n local f=self:AcquisitionFact(row)\n if f and type(f.kinds)=='table' and next(f.kinds) then return true end\n return meaningful(row.acquisition) or meaningful(row.details) or meaningful(row.sourceKo) or meaningful(row.source)\nend", "function B:AcquisitionEvidence(row)\n local f=self:AcquisitionFact(row)\n if f and type(f.kinds)=='table' and next(f.kinds) then return 'database' end\n if row.mode=='guide' and meaningful(row.acquisition) then return 'guide' end\n if meaningful(row.acquisition) or meaningful(row.details) or meaningful(row.sourceKo) or meaningful(row.source) then return 'ranking' end\n return 'missing'\nend\nfunction B:RankHasAcquisition(row) return self:AcquisitionEvidence(row)~='missing' end"),
+        ("and s~='제작 · 제작법 상세 확인'", "and s~='제작 · 제작법 상세 확인' and s~='출처' and s~='출처 확인 필요' and s~='Source'"),
+    ])
+    update('Core.lua',[("스탯 참고: ForeverWoW.gg", "부위별 순위: ForeverWoW.gg")])
+    update('tests/test_v090.lua',[("=='1위(참고)','reference rank distinct'", "=='1순위','reference rank label'" )])
+    update('tests/test_v0100.lua',[("ck(b:RankHasAcquisition(a) and not b:RankHasAcquisition(c),'source status distinct from old status');", "ck(b:RankHasAcquisition(a) and not b:RankHasAcquisition(c),'source status distinct from old status');ck(b:AcquisitionEvidence(a)=='database' and b:AcquisitionEvidence(c)=='missing','DB evidence classification');ck(b:AcquisitionEvidence({itemId=99,name='X',mode='reference',source='Source'})=='missing','generic source is not an acquisition path');ck(b:RankLabel({rank=2,mode='reference'})=='2순위','rank label without ambiguous suffix');")])
 
 def build(root):
     from lupa import lua51,luajit21
@@ -178,9 +232,10 @@ def build(root):
         # Run collection in empty scratch space; no stale-profile merge can enter publication.
         subprocess.run([sys.executable,str(root/'scripts/bis_ranked_snapshot.py'),'--out',str(work/'snapshot.json'),'--report',str(work/'report.json')],cwd=work,check=True,timeout=480)
         doc=json.loads((work/'snapshot.json').read_text('utf-8'));report=json.loads((work/'report.json').read_text('utf-8'))
-        incoming=validate_snapshot(doc,report,old);rows=merge_rows(incoming,old)
+        held={};incoming=validate_snapshot(doc,report,old,held);rows=merge_rows(incoming,old,held)
+        assert_ok({profile(r) for r in rows if r['mode']=='reference'}==PROFILES,'merged profiles incomplete')
         old_guides=[r for r in old if r.get('mode')=='guide'];assert_ok([r for r in rows if r['mode']=='guide']==old_guides and len(old_guides)==125,'curated guide rows changed')
-        meta=write_rank_data(folder,rows,oldmeta,version,checked)
+        meta=write_rank_data(folder,rows,oldmeta,version,checked,held)
         for p in ('KoreanGameData.lua','KoreanPlaces.lua','SourceFactsData.lua'):(q/p).write_bytes(qd[p])
         commit,blobs=norg_fetch(norg)
         # Reviewed extractor loads upstream data in a restricted Lua environment.
@@ -198,28 +253,24 @@ def build(root):
         assert_ok(len(lost)<=max(3,int(len(known)*.03)),f'acquisition paths lost for {len(lost)} retained IDs; review required')
         oldfinger=semantic(old,oldfacts);newfinger=semantic(new,newfacts)
         # A timestamp or upstream commit change alone must not cause a release.
-        if oldfinger==newfinger and (folder/'Docs/LiveDataSync.json').exists():
+        if oldfinger==newfinger and set(oldmeta.get('heldProfiles') or {})==set(held) and (folder/'Docs/LiveDataSync.json').exists():
             print('NO_CHANGE',entry['version'],newfinger,flush=True);return None
         # Check the exact same input would not cause a second update.
-        assert_ok(merge_rows(incoming,new)==new,'rank refresh is not idempotent')
+        assert_ok(merge_rows(incoming,new,held)==new,'rank refresh is not idempotent')
         def edit(name,pattern,repl):
             p=folder/name;s=p.read_text('utf-8');s,n=re.subn(pattern,lambda _:repl,s,count=1);assert_ok(n==1,'version/UI anchor '+name);p.write_text(s,'utf-8')
         edit('ForeverBiSAudit.toc',r'(?m)^## Version: [^\n]+','## Version: '+version)
         for field in ('version','dataVersion'):edit('Core.lua',r"B\."+field+r" = '[^']+'","B."+field+" = '"+version+"'")
         edit('Core.lua',r"B\.buildDate = '[^']+'","B.buildDate = '"+checked+"'")
-        p=folder/'UI.lua';s=p.read_text('utf-8');oldsub="subtitle:SetText('레이드 이전 장비 · 전문 가이드 / 참고 순위 / 착용 비교')";newsub="subtitle:SetText('레이드 이전 · 참고 자료 '..((self.rankedMeta and self.rankedMeta.checked) or '-')..' · 외부 자료 갱신: 관리툴')"
-        if oldsub in s:s=s.replace(oldsub,newsub,1)
-        assert_ok(newsub in s,'subtitle anchor changed');p.write_text(s,'utf-8')
-        p=folder/'RankedRuntime.lua';s=p.read_text('utf-8').replace('획득처는 내장 DB 기준입니다.','외부 자료는 관리툴 업데이트로 갱신합니다.');p.write_text(s,'utf-8')
-        p=folder/'Acquisition.lua';p.write_text(p.read_text('utf-8').replace('NorgannonDB 1.9','NorgannonDB'),'utf-8')
+        apply_ui(folder)
         # Original exact historical test count is replaced by dynamic metadata, never by a skipped test.
         p=folder/'tests/test_v090.lua';s=p.read_text('utf-8');orig="pc==28 and rc==4283 and gc==125 and lc>=852";revised="pc==28 and rc==b.rankedMeta.rows and gc==125 and lc==b.rankedMeta.verifiedKoreanIds"
         if orig in s:s=s.replace(orig,revised,1)
         assert_ok(revised in s,'production test guard changed');p.write_text(s,'utf-8')
         for n in ('LICENSE','NOTICE.md'):(folder/'Docs'/('NorgannonDB_'+n+'.txt')).write_bytes((norg/n).read_bytes())
-        evidence={'schema':1,'version':version,'checkedUtc':dt.datetime.now(dt.timezone.utc).isoformat(),'referenceSource':'https://foreverwow.gg/','referenceRows':meta['rows'],'profiles':28,'reviewedGuideRows':125,'reviewedGuidePolicy':'unchanged curated guide/setup; source dates remain on rows','sourceSnapshotSha256':sha((work/'snapshot.json').read_bytes()),'sourceReport':report,'norgannonCommit':commit,'norgannonBlobs':blobs,'questGuideSha256':apps['forever-dungeon-quest-guide']['sha256'],'acquisition':stats,'lostPriorPaths':lost,'fingerprint':newfinger,'baselineVersion':entry['version'],'limitations':['Source ranks are single-site reference ranks, not measured DPS.','Community DB relationships may include Classic fallback; server availability is not guaranteed.','Manual Wowhead guide tiers are not overwritten by reference rankings.']}
+        evidence={'schema':1,'version':version,'checkedUtc':dt.datetime.now(dt.timezone.utc).isoformat(),'referenceSource':'https://foreverwow.gg/','referenceRows':meta['rows'],'profiles':28,'freshProfiles':28-len(held),'heldProfiles':held,'reviewedGuideRows':125,'reviewedGuidePolicy':'unchanged curated guide/setup; source dates remain on rows','sourceSnapshotSha256':sha((work/'snapshot.json').read_bytes()),'sourceReport':report,'norgannonCommit':commit,'norgannonBlobs':blobs,'questGuideSha256':apps['forever-dungeon-quest-guide']['sha256'],'acquisition':stats,'lostPriorPaths':lost,'fingerprint':newfinger,'baselineVersion':entry['version'],'limitations':['Source ranks are single-site reference ranks, not measured DPS.','Community DB relationships may include Classic fallback; server availability is not guaranteed.','Manual Wowhead guide tiers are not overwritten by reference rankings.']}
         (folder/'Docs/LiveDataSync.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2,sort_keys=True)+'\n','utf-8')
-        (folder/'Docs/README_LIVE_SYNC_KO.txt').write_text('관리툴 새로고침: 서버에서 검증·배포된 최신 외부 순위와 획득 자료를 확인합니다. GitHub의 주기적 수집이 실패하면 기존 버전을 유지합니다. /비스의 아이템 재조회는 게임 정보만 확인합니다. 와우헤드 전문 가이드의 수동 검증 순위는 별도로 유지하며 참고 순위와 혼합하지 않습니다.\n','utf-8')
+        (folder/'Docs/README_LIVE_SYNC_KO.txt').write_text('관리툴 새로고침: 서버에서 검증·배포된 최신 외부 순위와 획득 자료를 확인합니다. GitHub의 주기적 수집이 실패하면 기존 버전을 유지합니다. /비스의 아이템 재조회는 게임 정보만 확인합니다. 와우헤드 전문 가이드의 수동 검증 순위는 별도로 유지하며 ForeverWoW.gg 부위별 순위와 혼합하지 않습니다. 원천 구조 변화로 보류된 특성은 기존 순위와 원래 날짜를 유지합니다.\n','utf-8')
         toc=(folder/'ForeverBiSAudit.toc').read_text('utf-8')
         for eng in (lua51,luajit21):
             for test in ('test_ranked.lua','test_v090.lua','test_v0100.lua'):
@@ -239,7 +290,7 @@ def build(root):
                     info=zipfile.ZipInfo(PREFIX+p.relative_to(folder).as_posix(),(2026,12,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.create_system=3;info.external_attr=0o100644<<16;z.writestr(info,p.read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
         with zipfile.ZipFile(dest) as z:assert_ok(z.testzip() is None,'ZIP CRC')
         base.unlink() # only candidate working tree; prior Release remains untouched
-        state={'archive':dest.name,'sha256':sha(dest.read_bytes()),'version':version,'oldVersion':entry['version'],'oldSha256':entry['sha256'],'fingerprint':newfinger,'coverage':stats,'referenceRows':meta['rows'],'profiles':28,'guideRows':125}
+        state={'archive':dest.name,'sha256':sha(dest.read_bytes()),'version':version,'oldVersion':entry['version'],'oldSha256':entry['sha256'],'fingerprint':newfinger,'coverage':stats,'referenceRows':meta['rows'],'profiles':28,'freshProfiles':28-len(held),'heldProfiles':held,'guideRows':125}
         (root/'bis-sync/live_candidate.json').write_text(json.dumps(state,ensure_ascii=False,indent=2)+'\n','utf-8')
         print('CANDIDATE',json.dumps(state,ensure_ascii=False,sort_keys=True),flush=True)
         return state
