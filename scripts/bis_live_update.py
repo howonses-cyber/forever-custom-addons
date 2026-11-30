@@ -76,7 +76,8 @@ def validate_snapshot(doc,report,old,held=None):
             held[p]=info
             print('PROFILE_HELD',p,json.dumps(info,sort_keys=True),flush=True)
     if held is not None:
-        assert_ok(len(held)<=4,'too many profile changes; preserve whole published addon')
+        # Individual held profiles never enter new ranking data. Require a majority of intact profiles.
+        assert_ok(len(held)<=14,'too many profile changes; preserve whole published addon')
         return sorted((r for r in rows if profile(r) not in held),key=rankkey)
     return sorted(rows,key=rankkey)
 
@@ -188,8 +189,10 @@ def apply_ui(folder):
     def update(name, changes):
         p=folder/name;s=p.read_text('utf-8')
         for a,b in changes:
-            if b in s:continue
-            assert_ok(a in s,'UI anchor changed: '+name+' / '+a[:100]);s=s.replace(a,b)
+            # When the replacement is a substring of the old wording, test the old anchor first.
+            if b in s and b not in a:continue
+            if a in s:s=s.replace(a,b)
+            else:assert_ok(b in s,'UI anchor changed: '+name+' / '+a[:100])
         p.write_text(s,'utf-8')
     update('RankedRuntime.lua',[
         ("return ({[1]='1순위',[2]='2순위',[3]='3순위',[4]='상황별'})[r.tier or r.rank] or '참고'", "return ({[1]='1순위',[2]='2순위',[3]='3순위',[4]='상황별'})[r.tier or r.rank] or '등급 미등록'"),
@@ -197,6 +200,7 @@ def apply_ui(folder):
         ("if row.nameKo then return row.nameKo..(row.nameKind=='provisional' and ' (번역 참고)' or '') end", "if row.nameKo and row.nameKind~='provisional' then return row.nameKo end"),
         ('획득처는 내장 DB 기준입니다.','외부 자료는 관리툴 업데이트로 갱신합니다.'),
         ("' · 개별 스탯 참고'", "' · ForeverWoW.gg 부위별 순위'"),
+        ("획득 경로 자료 없음 · 아이템 #","획득처 미등록 · 아이템 #"),
     ])
     update('UI.lua',[
         ("reference='스탯 참고 순위'", "reference='부위별 순위'"),
@@ -234,6 +238,8 @@ def build(root):
         doc=json.loads((work/'snapshot.json').read_text('utf-8'));report=json.loads((work/'report.json').read_text('utf-8'))
         held={};incoming=validate_snapshot(doc,report,old,held);rows=merge_rows(incoming,old,held)
         assert_ok({profile(r) for r in rows if r['mode']=='reference'}==PROFILES,'merged profiles incomplete')
+        for p in held:
+            assert_ok([r for r in rows if r['mode']=='reference' and profile(r)==p]==sorted([r for r in old if r['mode']=='reference' and profile(r)==p],key=rankkey),'held profile changed: '+p)
         old_guides=[r for r in old if r.get('mode')=='guide'];assert_ok([r for r in rows if r['mode']=='guide']==old_guides and len(old_guides)==125,'curated guide rows changed')
         meta=write_rank_data(folder,rows,oldmeta,version,checked,held)
         for p in ('KoreanGameData.lua','KoreanPlaces.lua','SourceFactsData.lua'):(q/p).write_bytes(qd[p])

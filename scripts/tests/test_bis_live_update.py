@@ -37,6 +37,17 @@ class LiveTests(unittest.TestCase):
         d,r,o=self.data();p=m.profile(d['rows'][0]);slot=d['rows'][0]['slot'];d['rows']=[x for x in d['rows'] if not (m.profile(x)==p and x['slot']==slot)]
         held={};fresh=m.validate_snapshot(d,r,o,held);self.assertEqual(set(held),{p});self.assertIn(slot,held[p]['missingSlots'])
         merged=m.merge_rows(fresh,o,held);self.assertEqual([x for x in merged if x['mode']=='reference' and m.profile(x)==p],[x for x in o if x['mode']=='reference' and m.profile(x)==p]);self.assertEqual(merged,m.merge_rows(fresh,merged,held))
+    def test_seven_profiles_hold_without_losing_old_rows(self):
+        d,r,o=self.data();affected=set(sorted(m.PROFILES)[:7]);slot=sorted(m.SLOTS)[0]
+        d['rows']=[x for x in d['rows'] if not (m.profile(x) in affected and x['slot']==slot)]
+        held={};fresh=m.validate_snapshot(d,r,o,held);self.assertEqual(set(held),affected)
+        merged=m.merge_rows(fresh,o,held);self.assertEqual(len(merged),len(o))
+        for p in affected:
+            self.assertEqual([x for x in merged if x['mode']=='reference' and m.profile(x)==p],[x for x in o if x['mode']=='reference' and m.profile(x)==p])
+    def test_majority_held_rejects_update(self):
+        d,r,o=self.data();affected=set(sorted(m.PROFILES)[:15]);slot=sorted(m.SLOTS)[0]
+        d['rows']=[x for x in d['rows'] if not (m.profile(x) in affected and x['slot']==slot)]
+        with self.assertRaises(ValueError):m.validate_snapshot(d,r,o,{})
     def test_hold_never_accepts_corrupt_rows(self):
         d,r,o=self.data();d['rows'][0]['url']='https://example.org/bad'
         with self.assertRaises(ValueError):m.validate_snapshot(d,r,o,{})
