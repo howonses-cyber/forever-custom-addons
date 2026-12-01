@@ -1,0 +1,114 @@
+{
+  "archive": "ForeverBiSAudit_Forever_v0.10.1_LiveDataSync.zip",
+  "sha256": "647d4a345b071a21748a4b2d2291e78770462ef0ce7ef60011ee9a44cd4a49ca",
+  "version": "0.10.1",
+  "oldVersion": "0.10.0",
+  "oldSha256": "04b194e4b7e07908e74f48b8f4de969f338bfa8e60f67d1126d38e138f5a2fdd",
+  "fingerprint": "154f2c347d99967c9eac8fdfb1f2c0f260e88ae3895566fb50e8d4d2300bfae5",
+  "coverage": {
+    "paths": 1047,
+    "koNames": 907,
+    "ids": 1170,
+    "identityMismatch": 50,
+    "rows": 4438,
+    "variants": 0,
+    "existingPaths": 0,
+    "unresolved": 67,
+    "rowsWithPaths": 3739,
+    "missing": 6,
+    "oldBlankResolved": 298,
+    "oldBlankRows": 481,
+    "coveredUnknownRows": 1931,
+    "matched": 1114
+  },
+  "referenceRows": 4313,
+  "profiles": 28,
+  "freshProfiles": 22,
+  "heldProfiles": {
+    "DRUID:feral-bear": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 150,
+      "sourceRows": 132,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [
+        "Ranged"
+      ],
+      "itemOverlap": 0.8667
+    },
+    "DRUID:feral-cat": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 150,
+      "sourceRows": 134,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [
+        "Ranged"
+      ],
+      "itemOverlap": 0.8667
+    },
+    "HUNTER:beast-mastery": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 160,
+      "sourceRows": 140,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [],
+      "itemOverlap": 0.7188
+    },
+    "HUNTER:marksmanship": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 160,
+      "sourceRows": 140,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [],
+      "itemOverlap": 0.675
+    },
+    "HUNTER:survival": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 160,
+      "sourceRows": 140,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [],
+      "itemOverlap": 0.7188
+    },
+    "SHAMAN:enhancement": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 150,
+      "sourceRows": 137,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [
+        "Ranged"
+      ],
+      "itemOverlap": 0.8667
+    }
+  },
+  "guideRows": 125
+}
