@@ -1,33 +1,26 @@
-name: Collect BiS ranked facts
+name: Collect BiS ranked facts (manual diagnostic only)
 on:
-  schedule:
-    - cron: '30 21 * * *'
   workflow_dispatch:
 permissions:
-  contents: write
-concurrency:
-  group: bis-ranked-collect
-  cancel-in-progress: false
+  contents: read
 jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - run: pip install beautifulsoup4==4.12.3
-      - name: Collect rank and acquisition evidence
-        run: python scripts/bis_ranked_snapshot.py
-        continue-on-error: true
-      - name: Record evidence without publishing an addon
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add bis-sync/ranked_report.json
-          if test -f bis-sync/ranked_snapshot.json; then
-            git add bis-sync/ranked_snapshot.json bis-sync/ranked/
-          fi
-          git diff --cached --quiet || git commit -m 'chore: record BiS source evidence [skip ci]'
-          git push origin HEAD:main
+      - run: python scripts/bis_ranked_snapshot.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bis-ranked-evidence
+          path: |
+            bis-sync/ranked_report.json
+            bis-sync/ranked_snapshot.json
+            bis-sync/ranked/
+          if-no-files-found: error

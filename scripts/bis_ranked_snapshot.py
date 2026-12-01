@@ -114,6 +114,9 @@ def enrich(rows,db):
     for row in rows:
         item=items.get(row["itemId"])
         if not item:continue
+        identity=re.sub(r'[^a-z0-9]', '', str(item.get('name','')).lower())
+        candidate=re.sub(r'[^a-z0-9]', '', row['name'].lower())
+        if not identity or identity!=candidate:continue
         matched+=1
         lv=field(item,"reqLvl","req_lvl",default=0)
         if isinstance(lv,int) and 0<lv<=60:row["requiredLevel"]=lv

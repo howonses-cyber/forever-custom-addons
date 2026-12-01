@@ -54,6 +54,9 @@ on:
       - 'scripts/quest_v2.9.7_delta.gz.b64'
       - 'scripts/quest_v2.9.6_delta.gz.b64'
       - 'scripts/quest_v2.9.5_delta.gz.b64'
+      - 'scripts/bis_live_update.py'
+      - 'scripts/bis_ranked_snapshot.py'
+      - 'scripts/tests/test_bis_live_update.py'
       - 'scripts/build_bis_v0100.py'
       - 'scripts/extract_bis_acquisition_v0100.lua'
       - 'scripts/bis_v0100_delta.gz.b64'
@@ -64,11 +67,14 @@ on:
       - 'scripts/party_in_raid/tests/test_party.py'
       - 'retired_addons.json'
       - '.github/workflows/publish-addons.yml'
+  schedule:
+    - cron: '17 */6 * * *'
   workflow_dispatch:
 
 # Only the repository owner can push to main/dispatch; never run this with untrusted PR content.
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: forever-addon-release-${{ github.ref }}
@@ -163,25 +169,62 @@ jobs:
           python3 scripts/party_in_raid/tests/test_party.py \
             --addon-root scripts/party_in_raid/ForeverPartyInRaid
 
-      - name: Build and verify Forever BiS V0.10.0
+      - name: Verify and refresh Forever BiS data
+        id: bis
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          if ! test -f addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip; then
-            python3 scripts/build_bis_v0100.py
+          python -m pip install beautifulsoup4==4.12.3
+          python -m unittest discover -s scripts/tests -p test_bis_live_update.py -v
+          old_version="$(python -c 'import json;print(next(x["version"] for x in json.load(open("catalog.json"))["apps"] if x["id"]=="forever-bi-saudit"))')"
+          rm -f bis-sync/live_candidate.json
+          if test "$old_version" = 0.10.0; then
+            # Promote the exact successful run, not a fresh build with possibly changed source.
+            mkdir -p verified_bis
+            gh run download 46464800197 --repo "$GH_REPO" --name bis-live-candidate --dir verified_bis
+            echo '647d4a345b071a21748a4b2d2291e78770462ef0ce7ef60011ee9a44cd4a49ca  verified_bis/addons/ForeverBiSAudit_Forever_v0.10.1_LiveDataSync.zip' | sha256sum -c -
+            cp verified_bis/addons/ForeverBiSAudit_Forever_v0.10.1_LiveDataSync.zip addons/
+            cp verified_bis/bis-sync/live_candidate.json bis-sync/
+            rm -f addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip
+          else
+            python scripts/bis_live_update.py
           fi
-          echo '04b194e4b7e07908e74f48b8f4de969f338bfa8e60f67d1126d38e138f5a2fdd  addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip' | sha256sum -c -
-          unzip -tq addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip
-          unzip -p addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip ForeverBiSAudit/ForeverBiSAudit.toc | grep -Fx '## Version: 0.10.0'
-          rm -f addons/ForeverBiSAudit_Forever_v0.9.0_GuideRanks_KoreanAcquisition.zip
+          if ! test -f bis-sync/live_candidate.json; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'No verified semantic change; keep the current release.'
+            exit 0
+          fi
+          python - <<'PY'
+          import json, pathlib, re, hashlib, zipfile, os
+          old=next(x for x in json.load(open('catalog.json'))['apps'] if x['id']=='forever-bi-saudit')
+          c=json.load(open('bis-sync/live_candidate.json'))
+          assert c['oldVersion']==old['version'] and c['oldSha256']==old['sha256']
+          assert c['version']=='.'.join(old['version'].split('.')[:2]+[str(int(old['version'].split('.')[2])+1)])
+          assert c['archive']=='ForeverBiSAudit_Forever_v'+c['version']+'_LiveDataSync.zip'
+          p=pathlib.Path('addons')/c['archive']
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==c['sha256']
+          assert not (pathlib.Path('addons')/old['archive']).exists()
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              assert '## Version: '+c['version'] in z.read('ForeverBiSAudit/ForeverBiSAudit.toc').decode().splitlines()
+              assert all(n.startswith('ForeverBiSAudit/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=true\narchive='+c['archive']+'\n')
+          PY
       - name: Preserve verified BiS package as CI artifact
+        if: steps.bis.outputs.changed == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: ForeverBiSAudit-v0.10.0-verified
-          path: addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip
+          name: ForeverBiSAudit-live-verified
+          path: |
+            addons/${{ steps.bis.outputs.archive }}
+            bis-sync/live_candidate.json
           if-no-files-found: error
           retention-days: 30
 
       - name: Validate every ZIP and generate a release
+        if: steps.bis.outputs.changed == 'true'
         env:
           REPO: ${{ github.repository }}
           RUN_NUMBER: ${{ github.run_number }}
@@ -196,21 +239,24 @@ jobs:
           new = {a['id']: a for a in json.load(open('dist/catalog.json'))['apps']}
           target = 'forever-bi-saudit'
           assert set(new) == set(old), 'unexpected addon set change'
-          assert new[target]['version'] == '0.10.0'
+          candidate = json.load(open('bis-sync/live_candidate.json'))
+          assert new[target]['version'] == candidate['version']
           assert new[target]['folders'] == old[target]['folders'] == ['ForeverBiSAudit']
-          assert new[target]['sha256'] == '04b194e4b7e07908e74f48b8f4de969f338bfa8e60f67d1126d38e138f5a2fdd'
+          assert new[target]['sha256'] == candidate['sha256'] and new[target]['archive'] == candidate['archive']
           for k in old:
               if k != target:
                   assert old[k]['sha256'] == new[k]['sha256'], f'unrelated addon changed: {k}'
           PY
           test "$(find dist -maxdepth 1 -type f -name '*.zip' | wc -l)" -ge 1
       - name: Create draft, verify uploaded assets, publish latest
+        if: steps.bis.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           tag="$(python3 -c 'import json;print(json.load(open("dist/release_info.json"))["tag"])')"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)"
           gh release create "$tag" dist/catalog.json dist/*.zip \
             --repo "$GH_REPO" --draft --latest=false \
             --title "Forever Custom Addons $tag" \
@@ -222,19 +268,21 @@ jobs:
           cmp dist/ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip verify/ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip
           gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip' --dir verify
           cmp dist/ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip verify/ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip
-          gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip' --dir verify
-          cmp dist/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip verify/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip
+          bis="$(python -c 'import json;print(json.load(open("bis-sync/live_candidate.json"))["archive"])')"
+          gh release download "$tag" --repo "$GH_REPO" --pattern "$bis" --dir verify
+          cmp "dist/$bis" "verify/$bis"
           gh release edit "$tag" --repo "$GH_REPO" --draft=false --latest
           curl --fail --location --retry 3 --retry-delay 2 --max-time 120 \
             "https://github.com/$GH_REPO/releases/latest/download/catalog.json" \
             -o verify/catalog_public.json
           cmp dist/catalog.json verify/catalog_public.json
       - name: Record new baseline for subsequent versions
+        if: steps.bis.outputs.changed == 'true'
         run: |
           set -euo pipefail
           cp dist/catalog.json catalog.json
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add catalog.json addons/
+          git add catalog.json addons/ bis-sync/live_candidate.json
           git commit -m 'chore: record published custom addon catalog [skip ci]'
           git push origin HEAD:main
