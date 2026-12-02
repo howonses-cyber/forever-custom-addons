@@ -55,6 +55,8 @@ on:
       - 'scripts/quest_v2.9.6_delta.gz.b64'
       - 'scripts/quest_v2.9.5_delta.gz.b64'
       - 'scripts/bis_live_update.py'
+      - 'scripts/build_bis_wowf_snapshot.py'
+      - 'scripts/bis_wowf_snapshot_delta.txt'
       - 'scripts/bis_ranked_snapshot.py'
       - 'scripts/tests/test_bis_live_update.py'
       - 'scripts/build_bis_v0100.py'
@@ -188,6 +190,8 @@ jobs:
             cp verified_bis/addons/ForeverBiSAudit_Forever_v0.10.1_LiveDataSync.zip addons/
             cp verified_bis/bis-sync/live_candidate.json bis-sync/
             rm -f addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip
+          elif test "$old_version" = 0.10.2; then
+            python scripts/build_bis_wowf_snapshot.py
           else
             python scripts/bis_live_update.py
           fi

@@ -268,7 +268,10 @@ def build(root):
         edit('ForeverBiSAudit.toc',r'(?m)^## Version: [^\n]+','## Version: '+version)
         for field in ('version','dataVersion'):edit('Core.lua',r"B\."+field+r" = '[^']+'","B."+field+" = '"+version+"'")
         edit('Core.lua',r"B\.buildDate = '[^']+'","B.buildDate = '"+checked+"'")
-        apply_ui(folder)
+        if (folder/'WowfData.lua').exists():
+            assert_ok((folder/'tests/test_wowf.lua').exists() and 'SelectRankSource' in (folder/'UI.lua').read_text('utf-8'),'WOWF source UI/test missing')
+        else:
+            apply_ui(folder)
         # Original exact historical test count is replaced by dynamic metadata, never by a skipped test.
         p=folder/'tests/test_v090.lua';s=p.read_text('utf-8');orig="pc==28 and rc==4283 and gc==125 and lc>=852";revised="pc==28 and rc==b.rankedMeta.rows and gc==125 and lc==b.rankedMeta.verifiedKoreanIds"
         if orig in s:s=s.replace(orig,revised,1)
@@ -279,7 +282,9 @@ def build(root):
         (folder/'Docs/README_LIVE_SYNC_KO.txt').write_text('관리툴 새로고침: 서버에서 검증·배포된 최신 외부 순위와 획득 자료를 확인합니다. GitHub의 주기적 수집이 실패하면 기존 버전을 유지합니다. /비스의 아이템 재조회는 게임 정보만 확인합니다. 와우헤드 전문 가이드의 수동 검증 순위는 별도로 유지하며 ForeverWoW.gg 부위별 순위와 혼합하지 않습니다. 원천 구조 변화로 보류된 특성은 기존 순위와 원래 날짜를 유지합니다.\n','utf-8')
         toc=(folder/'ForeverBiSAudit.toc').read_text('utf-8')
         for eng in (lua51,luajit21):
-            for test in ('test_ranked.lua','test_v090.lua','test_v0100.lua'):
+            test_names=('test_ranked.lua','test_v090.lua','test_v0100.lua')
+            if (folder/'WowfData.lua').exists():test_names+=('test_wowf.lua',)
+            for test in test_names:
                 R=eng.LuaRuntime(unpack_returned_tuples=True);R.globals().ADDON_ROOT=str(folder)+'/'
                 loader=R.eval('function(s) return assert(loadstring(s)) end')
                 for line in toc.splitlines():
