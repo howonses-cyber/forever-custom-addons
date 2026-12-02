@@ -1,11 +1,114 @@
 {
-  "archive": "ForeverBiSAudit_Forever_v0.10.3_LiveDataSync.zip",
-  "sha256": "66b040725b846f8d8a69d3484637e0d121c0866126a89833a8c577de710c638f",
-  "version": "0.10.3",
-  "oldVersion": "0.10.2",
-  "oldSha256": "93b23df17808ad34fabbd8a1e2f206e1578313b3de117f7df71e1e20545d5330",
-  "wowfRows": 777,
-  "wowfProfiles": 28,
-  "wowfUnresolved": 30,
-  "wowfMode": "indexed snapshot, partial slot coverage, no live refresh"
+  "archive": "ForeverBiSAudit_Forever_v0.10.4_LiveDataSync.zip",
+  "sha256": "fa0dfc713cc207bd392f6c406d1a037c72862a9dd95f1b74e5e09f09fcfcba56",
+  "version": "0.10.4",
+  "oldVersion": "0.10.3",
+  "oldSha256": "66b040725b846f8d8a69d3484637e0d121c0866126a89833a8c577de710c638f",
+  "fingerprint": "429625c1b19bdc6feb56497e28366adc469dce4e0663d16c0d70a36e1595fc71",
+  "coverage": {
+    "paths": 1047,
+    "koNames": 907,
+    "ids": 1171,
+    "identityMismatch": 50,
+    "rows": 4438,
+    "variants": 0,
+    "existingPaths": 0,
+    "unresolved": 68,
+    "rowsWithPaths": 3731,
+    "missing": 6,
+    "oldBlankResolved": 297,
+    "oldBlankRows": 480,
+    "coveredUnknownRows": 1927,
+    "matched": 1115
+  },
+  "referenceRows": 4313,
+  "profiles": 28,
+  "freshProfiles": 22,
+  "heldProfiles": {
+    "DRUID:feral-bear": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 150,
+      "sourceRows": 132,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [
+        "Ranged"
+      ],
+      "itemOverlap": 0.8667
+    },
+    "DRUID:feral-cat": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 150,
+      "sourceRows": 134,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [
+        "Ranged"
+      ],
+      "itemOverlap": 0.8667
+    },
+    "HUNTER:beast-mastery": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 160,
+      "sourceRows": 140,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [],
+      "itemOverlap": 0.7188
+    },
+    "HUNTER:marksmanship": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 160,
+      "sourceRows": 140,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [],
+      "itemOverlap": 0.675
+    },
+    "HUNTER:survival": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 160,
+      "sourceRows": 140,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [],
+      "itemOverlap": 0.7188
+    },
+    "SHAMAN:enhancement": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 150,
+      "sourceRows": 137,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [
+        "Ranged"
+      ],
+      "itemOverlap": 0.8667
+    }
+  },
+  "guideRows": 125
 }
