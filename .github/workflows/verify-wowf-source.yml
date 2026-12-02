@@ -7,34 +7,16 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: |
-          mkdir -p wowf-probe
-          for loc in en ko; do
-            for path in shaman/enhancement shaman/elemental warrior/arms; do
-              name="$loc-${path//\//-}"
-              curl --location --retry 1 --max-time 20 --silent --show-error -w '%{http_code} %{size_download}\n' "https://wowf.io/$loc/bis/$path" -o "wowf-probe/$name.html" || true
-            done
-          done
-          python -m pip install beautifulsoup4==4.12.3
-          python - <<'PY'
-          from bs4 import BeautifulSoup
-          from pathlib import Path
-          for p in Path('wowf-probe').glob('*.html'):
-              s=BeautifulSoup(p.read_bytes(),'html.parser')
-              print('FILE',p,'TITLE',s.title.get_text() if s.title else None)
-              for h in s.find_all(['h1','h2','h3','h4','summary']):
-                  print('HEADING',h.name,h.get_text(' ',strip=True)[:100],str(h.attrs)[:150])
-                  if h.get_text(' ',strip=True).strip().lower()=='head':
-                      print('HEAD PARENT',str(h.parent)[:16000])
-              print('FIRST ITEM',next((str(a)[:2000] for a in s.find_all('a') if 'Skyfury Helm' in a.get_text(' ',strip=True)),None))
-              print('SCRIPTS',[(x.get('id'),x.get('type'),len(x.get_text()),x.get('src')) for x in s.find_all('script')][:30])
-          PY
+      - name: Validate response status, size, title and source
+        run: python3 scripts/probe_wowf_public.py
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: wowf-source-probe
-          path: wowf-probe/
+          name: wowf-source-diagnostics
+          path: wowf-probe/report.json
+          if-no-files-found: error
