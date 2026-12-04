@@ -171,7 +171,38 @@ jobs:
           python3 scripts/party_in_raid/tests/test_party.py \
             --addon-root scripts/party_in_raid/ForeverPartyInRaid
 
+      - name: Verify new Forever Smart Interact V1.0.0
+        id: smart
+        run: |
+          set -euo pipefail
+          if python -c 'import json,sys;sys.exit(0 if any(a["id"]=="forever-smart-interact" for a in json.load(open("catalog.json"))["apps"]) else 1)'; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo '90317f78bd73ed0c7ae4bad231b2e802b7b607f0f9806240161333451856029d  addons/ForeverSmartInteract_Forever_v1.0.0.zip' | sha256sum -c -
+          python - <<'PY'
+          import pathlib, tempfile, zipfile
+          from lupa import lua51, luajit21
+          p=pathlib.Path('addons/ForeverSmartInteract_Forever_v1.0.0.zip')
+          with tempfile.TemporaryDirectory() as tmp:
+              with zipfile.ZipFile(p) as z:
+                  assert z.testzip() is None
+                  assert all(n.startswith('ForeverSmartInteract/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
+                  assert '## Version: 1.0.0' in z.read('ForeverSmartInteract/ForeverSmartInteract.toc').decode().splitlines()
+                  z.extractall(tmp)
+              root=pathlib.Path(tmp)/'ForeverSmartInteract'
+              for eng in (lua51,luajit21):
+                  L=eng.LuaRuntime(unpack_returned_tuples=True)
+                  for f in root.rglob('*.lua'):
+                      L.eval('function(p) assert(loadfile(p)) end')(str(f))
+                  L.globals().arg=L.table_from([str(root)])
+                  L.execute("dofile(arg[1]..'/tests/test.lua')")
+                  print('PASS Smart Interact',eng.__name__)
+          PY
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+
       - name: Verify and refresh Forever BiS data
+        if: steps.smart.outputs.changed != 'true'
         id: bis
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -258,32 +289,46 @@ jobs:
           retention-days: 30
 
       - name: Validate every ZIP and generate a release
-        if: steps.bis.outputs.changed == 'true'
+        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true'
         env:
           REPO: ${{ github.repository }}
           RUN_NUMBER: ${{ github.run_number }}
+          SMART_CHANGED: ${{ steps.smart.outputs.changed }}
+          BIS_CHANGED: ${{ steps.bis.outputs.changed }}
         run: |
           set -euo pipefail
           python3 scripts/build_catalog.py --root . --repo "$REPO" \
             --revision "$((100000 + RUN_NUMBER))" --tag auto --out dist
           python3 -m json.tool dist/catalog.json >/dev/null
           python3 - <<'PY'
-          import json
+          import json, os
           old = {a['id']: a for a in json.load(open('catalog.json'))['apps']}
           new = {a['id']: a for a in json.load(open('dist/catalog.json'))['apps']}
+          smart = os.environ.get('SMART_CHANGED') == 'true'
+          bis = os.environ.get('BIS_CHANGED') == 'true'
+          assert smart != bis, 'exactly one reviewed change expected'
           target = 'forever-bi-saudit'
-          assert set(new) == set(old), 'unexpected addon set change'
-          candidate = json.load(open('bis-sync/live_candidate.json'))
-          assert new[target]['version'] == candidate['version']
-          assert new[target]['folders'] == old[target]['folders'] == ['ForeverBiSAudit']
-          assert new[target]['sha256'] == candidate['sha256'] and new[target]['archive'] == candidate['archive']
+          smart_id = 'forever-smart-interact'
+          if smart:
+              assert smart_id not in old
+              assert set(new) == set(old) | {smart_id}, 'unexpected addon set change'
+              a = new[smart_id]
+              assert a['version']=='1.0.0' and a['folders']==['ForeverSmartInteract']
+              assert a['sha256']=='90317f78bd73ed0c7ae4bad231b2e802b7b607f0f9806240161333451856029d' and a['archive']=='ForeverSmartInteract_Forever_v1.0.0.zip'
+          else:
+              assert set(new) == set(old), 'unexpected addon set change'
+              candidate = json.load(open('bis-sync/live_candidate.json'))
+              assert new[target]['version'] == candidate['version']
+              assert new[target]['folders'] == old[target]['folders'] == ['ForeverBiSAudit']
+              assert new[target]['sha256'] == candidate['sha256'] and new[target]['archive'] == candidate['archive']
           for k in old:
-              if k != target:
-                  assert old[k]['sha256'] == new[k]['sha256'], f'unrelated addon changed: {k}'
+              if not (bis and k == target):
+                  for field in ('sha256','version','folders','archive'):
+                      assert old[k][field] == new[k][field], f'unrelated addon changed: {k}/{field}'
           PY
           test "$(find dist -maxdepth 1 -type f -name '*.zip' | wc -l)" -ge 1
       - name: Create draft, verify uploaded assets, publish latest
-        if: steps.bis.outputs.changed == 'true'
+        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -302,16 +347,20 @@ jobs:
           cmp dist/ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip verify/ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip
           gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip' --dir verify
           cmp dist/ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip verify/ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip
-          bis="$(python -c 'import json;print(json.load(open("bis-sync/live_candidate.json"))["archive"])')"
+          bis="$(python -c 'import json;print(next(a["archive"] for a in json.load(open("dist/catalog.json"))["apps"] if a["id"]=="forever-bi-saudit"))')"
           gh release download "$tag" --repo "$GH_REPO" --pattern "$bis" --dir verify
           cmp "dist/$bis" "verify/$bis"
+          if test -f dist/ForeverSmartInteract_Forever_v1.0.0.zip; then
+            gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverSmartInteract_Forever_v1.0.0.zip' --dir verify
+            cmp dist/ForeverSmartInteract_Forever_v1.0.0.zip verify/ForeverSmartInteract_Forever_v1.0.0.zip
+          fi
           gh release edit "$tag" --repo "$GH_REPO" --draft=false --latest
           curl --fail --location --retry 3 --retry-delay 2 --max-time 120 \
             "https://github.com/$GH_REPO/releases/latest/download/catalog.json" \
             -o verify/catalog_public.json
           cmp dist/catalog.json verify/catalog_public.json
       - name: Record new baseline for subsequent versions
-        if: steps.bis.outputs.changed == 'true'
+        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true'
         run: |
           set -euo pipefail
           cp dist/catalog.json catalog.json
