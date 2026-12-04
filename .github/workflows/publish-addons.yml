@@ -192,6 +192,36 @@ jobs:
             rm -f addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip
           elif test "$old_version" = 0.10.2; then
             python scripts/build_bis_wowf_snapshot.py
+          elif test "$old_version" = 0.10.5 && test -f addons/ForeverBiSAudit_Forever_v0.10.6_LiveDataSync.zip; then
+            # Promote the byte-identical, locally reviewed Library ZIP, not a new upstream build.
+            echo '46bbc285bbc065638d7336ae5f7bd8e7da43e3ef95735beccd29e9cac7a28ddf  addons/ForeverBiSAudit_Forever_v0.10.6_LiveDataSync.zip' | sha256sum -c -
+            python - <<'PY'
+          import hashlib, json, pathlib, tempfile, zipfile
+          from lupa import lua51, luajit21
+          old = next(a for a in json.load(open('catalog.json'))['apps'] if a['id']=='forever-bi-saudit')
+          assert old['version']=='0.10.5' and old['sha256']=='30e27df274abdbb435be33f29856662794349f2c97797a295fcd4f717cdb68d0'
+          p = pathlib.Path('addons/ForeverBiSAudit_Forever_v0.10.6_LiveDataSync.zip')
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='46bbc285bbc065638d7336ae5f7bd8e7da43e3ef95735beccd29e9cac7a28ddf'
+          with tempfile.TemporaryDirectory() as tmp:
+              with zipfile.ZipFile(p) as z:
+                  assert z.testzip() is None
+                  assert all(n.startswith('ForeverBiSAudit/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
+                  z.extractall(tmp)
+              root=pathlib.Path(tmp)/'ForeverBiSAudit'
+              for eng in (lua51,luajit21):
+                  L=eng.LuaRuntime(unpack_returned_tuples=True)
+                  for f in sorted(root.rglob('*.lua')): L.eval('function(p) assert(loadfile(p)) end')(str(f))
+                  for f in sorted((root/'tests').glob('test_*.lua')):
+                      R=eng.LuaRuntime(unpack_returned_tuples=True)
+                      R.globals().ADDON_ROOT=str(root)+'/'
+                      R.execute("dofile(ADDON_ROOT..'tests/"+f.name+"')")
+                  print('PASS',eng.__name__,'V0.10.6 five regression suites')
+              report=json.loads((root/'Docs/AcquisitionReliability.json').read_text())
+              assert report['after']['wowf']['missingRows']==0 and report['after']['existing']['missingRows']==2
+          candidate={'archive':p.name,'version':'0.10.6','sha256':'46bbc285bbc065638d7336ae5f7bd8e7da43e3ef95735beccd29e9cac7a28ddf','oldVersion':old['version'],'oldSha256':old['sha256'],'reliability':report}
+          pathlib.Path('bis-sync/live_candidate.json').write_text(json.dumps(candidate,ensure_ascii=False,indent=2)+'\n')
+          PY
+            rm -f addons/ForeverBiSAudit_Forever_v0.10.5_LiveDataSync.zip
           else
             python scripts/bis_live_update.py
           fi

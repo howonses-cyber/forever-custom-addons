@@ -284,6 +284,7 @@ def build(root):
         for eng in (lua51,luajit21):
             test_names=('test_ranked.lua','test_v090.lua','test_v0100.lua')
             if (folder/'WowfData.lua').exists():test_names+=('test_wowf.lua',)
+            if (folder/'tests/test_reliability.lua').exists():test_names+=('test_reliability.lua',)
             for test in test_names:
                 R=eng.LuaRuntime(unpack_returned_tuples=True);R.globals().ADDON_ROOT=str(folder)+'/'
                 loader=R.eval('function(s) return assert(loadstring(s)) end')
