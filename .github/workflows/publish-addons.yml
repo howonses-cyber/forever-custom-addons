@@ -171,24 +171,25 @@ jobs:
           python3 scripts/party_in_raid/tests/test_party.py \
             --addon-root scripts/party_in_raid/ForeverPartyInRaid
 
-      - name: Verify new Forever Smart Interact V1.0.0
+      - name: Verify Forever Smart Interact V1.0.1
         id: smart
         run: |
           set -euo pipefail
-          if python -c 'import json,sys;sys.exit(0 if any(a["id"]=="forever-smart-interact" for a in json.load(open("catalog.json"))["apps"]) else 1)'; then
+          if python -c 'import json,sys;sys.exit(0 if any(a["id"]=="forever-smart-interact" and a["version"]=="1.0.1" and a["sha256"]=="e4e4dd551c4a4fee76e528ded15d6693e3f51d48f537b4e114c49f82dce03053" for a in json.load(open("catalog.json"))["apps"]) else 1)'; then
             echo 'changed=false' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          echo '90317f78bd73ed0c7ae4bad231b2e802b7b607f0f9806240161333451856029d  addons/ForeverSmartInteract_Forever_v1.0.0.zip' | sha256sum -c -
+          python -c 'import json; a=next(a for a in json.load(open("catalog.json"))["apps"] if a["id"]=="forever-smart-interact"); assert a["version"]=="1.0.0" and a["sha256"]=="90317f78bd73ed0c7ae4bad231b2e802b7b607f0f9806240161333451856029d"'
+          echo 'e4e4dd551c4a4fee76e528ded15d6693e3f51d48f537b4e114c49f82dce03053  addons/ForeverSmartInteract_Forever_v1.0.1.zip' | sha256sum -c -
           python - <<'PY'
           import pathlib, tempfile, zipfile
           from lupa import lua51, luajit21
-          p=pathlib.Path('addons/ForeverSmartInteract_Forever_v1.0.0.zip')
+          p=pathlib.Path('addons/ForeverSmartInteract_Forever_v1.0.1.zip')
           with tempfile.TemporaryDirectory() as tmp:
               with zipfile.ZipFile(p) as z:
                   assert z.testzip() is None
                   assert all(n.startswith('ForeverSmartInteract/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
-                  assert '## Version: 1.0.0' in z.read('ForeverSmartInteract/ForeverSmartInteract.toc').decode().splitlines()
+                  assert '## Version: 1.0.1' in z.read('ForeverSmartInteract/ForeverSmartInteract.toc').decode().splitlines()
                   z.extractall(tmp)
               root=pathlib.Path(tmp)/'ForeverSmartInteract'
               for eng in (lua51,luajit21):
@@ -310,11 +311,11 @@ jobs:
           target = 'forever-bi-saudit'
           smart_id = 'forever-smart-interact'
           if smart:
-              assert smart_id not in old
-              assert set(new) == set(old) | {smart_id}, 'unexpected addon set change'
+              assert smart_id in old and old[smart_id]['version']=='1.0.0'
+              assert set(new) == set(old), 'unexpected addon set change'
               a = new[smart_id]
-              assert a['version']=='1.0.0' and a['folders']==['ForeverSmartInteract']
-              assert a['sha256']=='90317f78bd73ed0c7ae4bad231b2e802b7b607f0f9806240161333451856029d' and a['archive']=='ForeverSmartInteract_Forever_v1.0.0.zip'
+              assert a['version']=='1.0.1' and a['folders']==old[smart_id]['folders']==['ForeverSmartInteract']
+              assert a['sha256']=='e4e4dd551c4a4fee76e528ded15d6693e3f51d48f537b4e114c49f82dce03053' and a['archive']=='ForeverSmartInteract_Forever_v1.0.1.zip'
           else:
               assert set(new) == set(old), 'unexpected addon set change'
               candidate = json.load(open('bis-sync/live_candidate.json'))
@@ -322,7 +323,7 @@ jobs:
               assert new[target]['folders'] == old[target]['folders'] == ['ForeverBiSAudit']
               assert new[target]['sha256'] == candidate['sha256'] and new[target]['archive'] == candidate['archive']
           for k in old:
-              if not (bis and k == target):
+              if not ((bis and k == target) or (smart and k == smart_id)):
                   for field in ('sha256','version','folders','archive'):
                       assert old[k][field] == new[k][field], f'unrelated addon changed: {k}/{field}'
           PY
@@ -350,9 +351,9 @@ jobs:
           bis="$(python -c 'import json;print(next(a["archive"] for a in json.load(open("dist/catalog.json"))["apps"] if a["id"]=="forever-bi-saudit"))')"
           gh release download "$tag" --repo "$GH_REPO" --pattern "$bis" --dir verify
           cmp "dist/$bis" "verify/$bis"
-          if test -f dist/ForeverSmartInteract_Forever_v1.0.0.zip; then
-            gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverSmartInteract_Forever_v1.0.0.zip' --dir verify
-            cmp dist/ForeverSmartInteract_Forever_v1.0.0.zip verify/ForeverSmartInteract_Forever_v1.0.0.zip
+          if test -f dist/ForeverSmartInteract_Forever_v1.0.1.zip; then
+            gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverSmartInteract_Forever_v1.0.1.zip' --dir verify
+            cmp dist/ForeverSmartInteract_Forever_v1.0.1.zip verify/ForeverSmartInteract_Forever_v1.0.1.zip
           fi
           gh release edit "$tag" --repo "$GH_REPO" --draft=false --latest
           curl --fail --location --retry 3 --retry-delay 2 --max-time 120 \
