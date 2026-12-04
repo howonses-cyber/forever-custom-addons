@@ -1,114 +1,57 @@
 {
-  "archive": "ForeverBiSAudit_Forever_v0.10.5_LiveDataSync.zip",
-  "sha256": "30e27df274abdbb435be33f29856662794349f2c97797a295fcd4f717cdb68d0",
-  "version": "0.10.5",
-  "oldVersion": "0.10.4",
-  "oldSha256": "fa0dfc713cc207bd392f6c406d1a037c72862a9dd95f1b74e5e09f09fcfcba56",
-  "fingerprint": "cefe8b28d8a123203f110403b3b87e9e1e975be9070d9deeffe41855e01c9c63",
-  "coverage": {
-    "paths": 1047,
-    "koNames": 907,
-    "ids": 1171,
-    "identityMismatch": 50,
-    "rows": 4438,
-    "variants": 0,
-    "existingPaths": 0,
-    "unresolved": 68,
-    "rowsWithPaths": 3731,
-    "missing": 6,
-    "oldBlankResolved": 297,
-    "oldBlankRows": 480,
-    "coveredUnknownRows": 1927,
-    "matched": 1115
-  },
-  "referenceRows": 4313,
-  "profiles": 28,
-  "freshProfiles": 22,
-  "heldProfiles": {
-    "DRUID:feral-bear": {
-      "reasons": [
-        "slot-coverage"
-      ],
-      "previousRows": 150,
-      "sourceRows": 132,
-      "missingSlots": [
-        "MainHand",
-        "OffHand"
-      ],
-      "newSlots": [
-        "Ranged"
-      ],
-      "itemOverlap": 0.8667
+  "archive": "ForeverBiSAudit_Forever_v0.10.6_LiveDataSync.zip",
+  "version": "0.10.6",
+  "sha256": "46bbc285bbc065638d7336ae5f7bd8e7da43e3ef95735beccd29e9cac7a28ddf",
+  "oldVersion": "0.10.5",
+  "oldSha256": "30e27df274abdbb435be33f29856662794349f2c97797a295fcd4f717cdb68d0",
+  "reliability": {
+    "version": "0.10.6",
+    "baselineVersion": "0.10.5",
+    "baselineSha256": "30e27df274abdbb435be33f29856662794349f2c97797a295fcd4f717cdb68d0",
+    "before": {
+      "existing": {
+        "rows": 4438,
+        "missingRows": 183,
+        "missingIds": 38
+      },
+      "wowf": {
+        "rows": 777,
+        "missingRows": 100,
+        "missingIds": 54
+      }
     },
-    "DRUID:feral-cat": {
-      "reasons": [
-        "slot-coverage"
-      ],
-      "previousRows": 150,
-      "sourceRows": 134,
-      "missingSlots": [
-        "MainHand",
-        "OffHand"
-      ],
-      "newSlots": [
-        "Ranged"
-      ],
-      "itemOverlap": 0.8667
+    "after": {
+      "existing": {
+        "rows": 4438,
+        "missingRows": 2,
+        "missingIds": 2
+      },
+      "wowf": {
+        "rows": 777,
+        "missingRows": 0,
+        "missingIds": 0
+      }
     },
-    "HUNTER:beast-mastery": {
-      "reasons": [
-        "slot-coverage"
-      ],
-      "previousRows": 160,
-      "sourceRows": 140,
-      "missingSlots": [
-        "MainHand",
-        "OffHand"
-      ],
-      "newSlots": [],
-      "itemOverlap": 0.7188
+    "reviewedMissingIds": 82,
+    "addedRouteIds": 80,
+    "variantIds": 36,
+    "sourceBlobs": {
+      "wowsims/forever@b86b62a3ca182b36b3bd89ec633afab6aa96c329": {
+        "assets/database/db.json": "b63eb01f4dbd1ddfd48f9bcbe69fcc4f34ff519e",
+        "assets/database/leftover_db.json": "7df549521261b92326b55269dbde49eb90abe7ec"
+      },
+      "zmarotrix/NorgannonDB@d3d144a8b2d32ae7fb6a0390141f35b3aa55d216": {
+        "data/items.lua": "5a9527ac6718925b4623b7507aba0f3213822d68",
+        "data/npcs.lua": "0acd9d74b62480c29b4a36bf73c8acb3a2bef271",
+        "data/objects.lua": "8e4104207c2f5664e07187fe8c1fefe8973f4487",
+        "data/world.lua": "1083de0ce1a800b9f5ff639be54012e595d54725"
+      }
     },
-    "HUNTER:marksmanship": {
-      "reasons": [
-        "slot-coverage"
-      ],
-      "previousRows": 160,
-      "sourceRows": 140,
-      "missingSlots": [
-        "MainHand",
-        "OffHand"
-      ],
-      "newSlots": [],
-      "itemOverlap": 0.675
-    },
-    "HUNTER:survival": {
-      "reasons": [
-        "slot-coverage"
-      ],
-      "previousRows": 160,
-      "sourceRows": 140,
-      "missingSlots": [
-        "MainHand",
-        "OffHand"
-      ],
-      "newSlots": [],
-      "itemOverlap": 0.7188
-    },
-    "SHAMAN:enhancement": {
-      "reasons": [
-        "slot-coverage"
-      ],
-      "previousRows": 150,
-      "sourceRows": 137,
-      "missingSlots": [
-        "MainHand",
-        "OffHand"
-      ],
-      "newSlots": [
-        "Ranged"
-      ],
-      "itemOverlap": 0.8667
-    }
-  },
-  "guideRows": 125
+    "limitations": [
+      "Pinned exact-ID source subset, not a fresh full Norgannon extraction.",
+      "Community source paths may include fallback data; availability and random suffixes not guaranteed.",
+      "Actual WoW client/Pawn and Windows manager not tested locally.",
+      "Unverified routes remain explicitly missing."
+    ]
+  }
 }
