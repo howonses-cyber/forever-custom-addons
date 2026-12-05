@@ -145,23 +145,36 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Verify new Forever Party Finder on Lua 5.1 and LuaJIT
+      - name: Verify Forever Party Finder V1.0.7 on Lua 5.1 and LuaJIT
+        id: party
         run: |
           set -euo pipefail
-          echo '9610b3faee74de25d70cf389aed93133030f5158c699ae89304862e13210f7fa  addons/ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip' | sha256sum -c -
+          echo '1ebe3c92bdf4b2685c49ef0d54d5b107e3d89c73fff6bcdfc66b5d8cee097591  addons/ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip' | sha256sum -c -
           mkdir -p verify_fpf
-          unzip -q addons/ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip -d verify_fpf
+          unzip -q addons/ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip -d verify_fpf
           python - <<'PY'
           from pathlib import Path
           from lupa import lua51, luajit21
           root = Path('verify_fpf/ForeverPartyFinder').resolve()
           for engine in (lua51, luajit21):
               L = engine.LuaRuntime(unpack_returned_tuples=True)
-              for name in ('Catalog.lua','Core.lua','Native.lua','UI.lua','tests/test.lua'):
-                  L.eval('function(p) return assert(loadfile(p)) end')(str(root/name))
+              for p in root.rglob('*.lua'):
+                  L.eval('function(p) return assert(loadfile(p)) end')(str(p))
               L.globals().arg = L.table_from([str(root)])
               L.execute("dofile(arg[1] .. '/tests/test.lua')")
               print('PASS Party Finder', engine.__name__)
+          PY
+          python - <<'PY'
+          import json, os, pathlib, zipfile
+          old = next(a for a in json.load(open('catalog.json'))['apps'] if a['id']=='forever-party-finder')
+          p = pathlib.Path('addons/ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip')
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              assert all(n.startswith('ForeverPartyFinder/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
+              assert '## Version: 1.0.7' in z.read('ForeverPartyFinder/ForeverPartyFinder.toc').decode().splitlines()
+          before = (old['version'],old['sha256'],old['archive'])
+          assert before in [('1.0.5','9610b3faee74de25d70cf389aed93133030f5158c699ae89304862e13210f7fa','ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip'),('1.0.7','1ebe3c92bdf4b2685c49ef0d54d5b107e3d89c73fff6bcdfc66b5d8cee097591','ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip')]
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed='+('true' if before[0]=='1.0.5' else 'false')+'\n')
           PY
 
       - name: Rebuild and verify Forever Party in Raid V1.1.0 native EUI frames
@@ -203,7 +216,7 @@ jobs:
           echo 'changed=true' >> "$GITHUB_OUTPUT"
 
       - name: Verify and refresh Forever BiS data
-        if: steps.smart.outputs.changed != 'true'
+        if: steps.smart.outputs.changed != 'true' && steps.party.outputs.changed != 'true'
         id: bis
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -290,12 +303,13 @@ jobs:
           retention-days: 30
 
       - name: Validate every ZIP and generate a release
-        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true'
+        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true' || steps.party.outputs.changed == 'true'
         env:
           REPO: ${{ github.repository }}
           RUN_NUMBER: ${{ github.run_number }}
           SMART_CHANGED: ${{ steps.smart.outputs.changed }}
           BIS_CHANGED: ${{ steps.bis.outputs.changed }}
+          PARTY_CHANGED: ${{ steps.party.outputs.changed }}
         run: |
           set -euo pipefail
           python3 scripts/build_catalog.py --root . --repo "$REPO" \
@@ -307,10 +321,18 @@ jobs:
           new = {a['id']: a for a in json.load(open('dist/catalog.json'))['apps']}
           smart = os.environ.get('SMART_CHANGED') == 'true'
           bis = os.environ.get('BIS_CHANGED') == 'true'
-          assert smart != bis, 'exactly one reviewed change expected'
+          party = os.environ.get('PARTY_CHANGED') == 'true'
+          assert sum((smart,bis,party)) == 1, 'exactly one reviewed change expected'
           target = 'forever-bi-saudit'
           smart_id = 'forever-smart-interact'
-          if smart:
+          party_id = 'forever-party-finder'
+          if party:
+              assert set(new) == set(old), 'unexpected addon set change'
+              assert old[party_id]['version']=='1.0.5' and old[party_id]['sha256']=='9610b3faee74de25d70cf389aed93133030f5158c699ae89304862e13210f7fa'
+              a=new[party_id]
+              assert a['version']=='1.0.7' and a['folders']==old[party_id]['folders']==['ForeverPartyFinder']
+              assert a['sha256']=='1ebe3c92bdf4b2685c49ef0d54d5b107e3d89c73fff6bcdfc66b5d8cee097591' and a['archive']=='ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip'
+          elif smart:
               assert smart_id in old and old[smart_id]['version']=='1.1.2'
               assert set(new) == set(old), 'unexpected addon set change'
               a = new[smart_id]
@@ -323,13 +345,13 @@ jobs:
               assert new[target]['folders'] == old[target]['folders'] == ['ForeverBiSAudit']
               assert new[target]['sha256'] == candidate['sha256'] and new[target]['archive'] == candidate['archive']
           for k in old:
-              if not ((bis and k == target) or (smart and k == smart_id)):
+              if not ((bis and k == target) or (smart and k == smart_id) or (party and k == party_id)):
                   for field in ('sha256','version','folders','archive'):
                       assert old[k][field] == new[k][field], f'unrelated addon changed: {k}/{field}'
           PY
           test "$(find dist -maxdepth 1 -type f -name '*.zip' | wc -l)" -ge 1
       - name: Create draft, verify uploaded assets, publish latest
-        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true'
+        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true' || steps.party.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -344,8 +366,8 @@ jobs:
           mkdir -p verify
           gh release download "$tag" --repo "$GH_REPO" --pattern 'catalog.json' --dir verify
           cmp dist/catalog.json verify/catalog.json
-          gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip' --dir verify
-          cmp dist/ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip verify/ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip
+          gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip' --dir verify
+          cmp dist/ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip verify/ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip
           gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip' --dir verify
           cmp dist/ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip verify/ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip
           bis="$(python -c 'import json;print(next(a["archive"] for a in json.load(open("dist/catalog.json"))["apps"] if a["id"]=="forever-bi-saudit"))')"
@@ -361,7 +383,7 @@ jobs:
             -o verify/catalog_public.json
           cmp dist/catalog.json verify/catalog_public.json
       - name: Record new baseline for subsequent versions
-        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true'
+        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true' || steps.party.outputs.changed == 'true'
         run: |
           set -euo pipefail
           cp dist/catalog.json catalog.json
