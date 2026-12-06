@@ -344,10 +344,10 @@
     ]
   },
   "sourceSnapshotSha256": "2f12dab09929a1cac16092fd81b3d904bbffbe9770e1f92b49bf5d5bf4649309",
-  "version": "0.10.9",
-  "archive": "ForeverBiSAudit_Forever_v0.10.9_LiveDataSync.zip",
-  "sha256": "a15540385ac59fabe9ba45ae7db870fd13d5e93e85f8c14981be900f5c7a1106",
-  "oldVersion": "0.10.8",
-  "oldSha256": "64ba42507419166085546557ef982fdd51b93d2c40e92ff4aab08238069498e4",
-  "change": "farm-tracker"
+  "version": "0.10.10",
+  "archive": "ForeverBiSAudit_Forever_v0.10.10_LiveDataSync.zip",
+  "sha256": "79321695596e529fbadd035a1a12b76d443d26ea96b27861273bbf00604398ed",
+  "oldVersion": "0.10.9",
+  "oldSha256": "a15540385ac59fabe9ba45ae7db870fd13d5e93e85f8c14981be900f5c7a1106",
+  "change": "acquisition-wings"
 }
