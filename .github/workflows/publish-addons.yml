@@ -57,6 +57,8 @@ on:
       - 'scripts/bis_live_update.py'
       - 'scripts/build_bis_tracker.py'
       - 'scripts/bis_tracker/**'
+      - 'scripts/build_bis_wowhead_v01011.py'
+      - 'scripts/bis_wowhead_v01011_delta.b64'
       - 'scripts/build_bis_acquisition_v01010.py'
       - 'scripts/bis_acquisition_v01010_delta.b64'
       - 'scripts/build_bis_wowf_snapshot.py'
@@ -245,6 +247,8 @@ jobs:
             python scripts/build_bis_tracker.py
           elif test "$old_version" = 0.10.9; then
             python scripts/build_bis_acquisition_v01010.py
+          elif test "$old_version" = 0.10.10; then
+            python scripts/build_bis_wowhead_v01011.py
           elif test "$old_version" = 0.10.5 && test -f addons/ForeverBiSAudit_Forever_v0.10.6_LiveDataSync.zip; then
             # Promote the byte-identical, locally reviewed Library ZIP, not a new upstream build.
             echo '46bbc285bbc065638d7336ae5f7bd8e7da43e3ef95735beccd29e9cac7a28ddf  addons/ForeverBiSAudit_Forever_v0.10.6_LiveDataSync.zip' | sha256sum -c -
