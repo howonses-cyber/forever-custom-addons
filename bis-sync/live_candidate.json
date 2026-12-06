@@ -1,36 +1,27 @@
 {
-  "archive": "ForeverBiSAudit_Forever_v0.10.8_LiveDataSync.zip",
-  "sha256": "64ba42507419166085546557ef982fdd51b93d2c40e92ff4aab08238069498e4",
-  "version": "0.10.8",
-  "oldVersion": "0.10.7",
-  "oldSha256": "9185f2a42ff136097cb0d917288be6990d300ecbacce34d873b7adc60ee3d030",
-  "fingerprint": "edb52308274a1f5622745fbbec5839be963818cdef160cb10750fce81c2a1524",
-  "coverage": {
-    "paths": 1045,
-    "koNames": 906,
-    "ids": 1169,
-    "identityMismatch": 50,
-    "rows": 4438,
-    "variants": 0,
+  "acquisition": {
+    "coveredUnknownRows": 1926,
     "existingPaths": 0,
-    "unresolved": 68,
-    "rowsWithPaths": 3732,
+    "identityMismatch": 50,
+    "ids": 1169,
+    "koNames": 906,
+    "matched": 1113,
     "missing": 6,
     "oldBlankResolved": 298,
     "oldBlankRows": 481,
-    "coveredUnknownRows": 1926,
-    "matched": 1113
+    "paths": 1045,
+    "rows": 4438,
+    "rowsWithPaths": 3732,
+    "unresolved": 68,
+    "variants": 0
   },
-  "referenceRows": 4313,
-  "profiles": 28,
+  "baselineVersion": "0.10.7",
+  "checkedUtc": "2026-12-05T07:22:51.129246+00:00",
+  "fingerprint": "edb52308274a1f5622745fbbec5839be963818cdef160cb10750fce81c2a1524",
   "freshProfiles": 22,
   "heldProfiles": {
     "DRUID:feral-bear": {
-      "reasons": [
-        "slot-coverage"
-      ],
-      "previousRows": 150,
-      "sourceRows": 132,
+      "itemOverlap": 0.8667,
       "missingSlots": [
         "MainHand",
         "OffHand"
@@ -38,14 +29,14 @@
       "newSlots": [
         "Ranged"
       ],
-      "itemOverlap": 0.8667
+      "previousRows": 150,
+      "reasons": [
+        "slot-coverage"
+      ],
+      "sourceRows": 132
     },
     "DRUID:feral-cat": {
-      "reasons": [
-        "slot-coverage"
-      ],
-      "previousRows": 150,
-      "sourceRows": 134,
+      "itemOverlap": 0.8667,
       "missingSlots": [
         "MainHand",
         "OffHand"
@@ -53,53 +44,53 @@
       "newSlots": [
         "Ranged"
       ],
-      "itemOverlap": 0.8667
+      "previousRows": 150,
+      "reasons": [
+        "slot-coverage"
+      ],
+      "sourceRows": 134
     },
     "HUNTER:beast-mastery": {
-      "reasons": [
-        "slot-coverage"
-      ],
-      "previousRows": 160,
-      "sourceRows": 140,
+      "itemOverlap": 0.7188,
       "missingSlots": [
         "MainHand",
         "OffHand"
       ],
       "newSlots": [],
-      "itemOverlap": 0.7188
+      "previousRows": 160,
+      "reasons": [
+        "slot-coverage"
+      ],
+      "sourceRows": 140
     },
     "HUNTER:marksmanship": {
-      "reasons": [
-        "slot-coverage"
-      ],
-      "previousRows": 160,
-      "sourceRows": 140,
+      "itemOverlap": 0.675,
       "missingSlots": [
         "MainHand",
         "OffHand"
       ],
       "newSlots": [],
-      "itemOverlap": 0.675
+      "previousRows": 160,
+      "reasons": [
+        "slot-coverage"
+      ],
+      "sourceRows": 140
     },
     "HUNTER:survival": {
-      "reasons": [
-        "slot-coverage"
-      ],
-      "previousRows": 160,
-      "sourceRows": 140,
+      "itemOverlap": 0.7188,
       "missingSlots": [
         "MainHand",
         "OffHand"
       ],
       "newSlots": [],
-      "itemOverlap": 0.7188
-    },
-    "SHAMAN:enhancement": {
+      "previousRows": 160,
       "reasons": [
         "slot-coverage"
       ],
-      "previousRows": 150,
-      "sourceRows": 137,
+      "sourceRows": 140
+    },
+    "SHAMAN:enhancement": {
+      "itemOverlap": 0.8667,
       "missingSlots": [
         "MainHand",
         "OffHand"
@@ -107,8 +98,256 @@
       "newSlots": [
         "Ranged"
       ],
-      "itemOverlap": 0.8667
+      "previousRows": 150,
+      "reasons": [
+        "slot-coverage"
+      ],
+      "sourceRows": 137
     }
   },
-  "guideRows": 125
+  "limitations": [
+    "Source ranks are single-site reference ranks, not measured DPS.",
+    "Community DB relationships may include Classic fallback; server availability is not guaranteed.",
+    "Manual Wowhead guide tiers are not overwritten by reference rankings."
+  ],
+  "lostPriorPaths": [],
+  "norgannonBlobs": {
+    "LICENSE": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+    "NOTICE.md": "6ceb6de293daa1cc4643721c6ce66c0552107f24",
+    "data/info.lua": "39b85154220e97a429a2268650fa24830374a12a",
+    "data/items.lua": "5a9527ac6718925b4623b7507aba0f3213822d68",
+    "data/npcs.lua": "0acd9d74b62480c29b4a36bf73c8acb3a2bef271",
+    "data/objects.lua": "8e4104207c2f5664e07187fe8c1fefe8973f4487",
+    "data/quests.lua": "34fc2aea8a2788627a93918f40e8032eaa233e6b",
+    "data/recipes.lua": "9cbe3aee61b4b6b03f6acc00b3df92422d35b19e",
+    "data/world.lua": "1083de0ce1a800b9f5ff639be54012e595d54725"
+  },
+  "norgannonCommit": "d3d144a8b2d32ae7fb6a0390141f35b3aa55d216",
+  "profiles": 28,
+  "questGuideSha256": "2eaac681e74ab4b707011f902633c835c32c0f86c13d792d32ac822eb053838c",
+  "referenceRows": 4313,
+  "referenceSource": "https://foreverwow.gg/",
+  "reviewedGuidePolicy": "unchanged curated guide/setup; source dates remain on rows",
+  "reviewedGuideRows": 125,
+  "schema": 1,
+  "sourceReport": {
+    "checked": "2026-12-05T07:22:47.179415+00:00",
+    "coverage": {
+      "details": 3335,
+      "expected": 28,
+      "profiles": 28,
+      "rows": 4206
+    },
+    "database": {
+      "license": "MIT",
+      "matched": 3535,
+      "sha256": "a642c00228b2d172aa274eb57ba54ed6486e39518d947e4b143aa9d25a736a40",
+      "url": "https://raw.githubusercontent.com/wowsims/forever/master/assets/database/db.json"
+    },
+    "profiles": [
+      {
+        "htmlSha256": "6aa6ca21982e28b8bbc8adc8e078ca4fca843aa94d4268cdf467593729b09a4f",
+        "rows": 140,
+        "slots": 14,
+        "spec": "WARRIOR:arms",
+        "title": "Arms Warrior Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "93dc2e1555e460822410f872439a38e8ab01be483ca42a5632eb952e625400be",
+        "rows": 160,
+        "slots": 16,
+        "spec": "WARRIOR:fury",
+        "title": "Fury Warrior Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "14cf189c2254e5bd957e92844828298637da8d171f3757b7e4bdc2227bd6e1a3",
+        "rows": 150,
+        "slots": 15,
+        "spec": "WARRIOR:protection",
+        "title": "Protection (Survival) Warrior Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "9e5af11c539d5c3ddf2b003ac6f57848dfc09a6b92317318cc2a10847ef59ba7",
+        "rows": 144,
+        "slots": 15,
+        "spec": "PALADIN:holy",
+        "title": "Holy Paladin Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "3dbc31172d6a0d622dd4ea2e8c6b181d54d6047204dbd5ad2f84875876f1d3b6",
+        "rows": 145,
+        "slots": 15,
+        "spec": "PALADIN:protection",
+        "title": "Protection (Survival) Paladin Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "9cf9efb759c24a5920e3f903b72b6069251333b2601118c413ec314f2fe4b9e9",
+        "rows": 136,
+        "slots": 14,
+        "spec": "PALADIN:retribution",
+        "title": "Retribution Paladin Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "bb1ac16b687f52d09ef511c2d143fb4fe7e1f54b5b5e272c682c8ae794046b20",
+        "rows": 140,
+        "slots": 14,
+        "spec": "HUNTER:beast-mastery",
+        "title": "Beast Mastery Hunter Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "0c963e295509602f051039754a2d9f87f4ae5524aa8c9d246c8518d36e142cd0",
+        "rows": 140,
+        "slots": 14,
+        "spec": "HUNTER:marksmanship",
+        "title": "Marksmanship Hunter Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "29a33aa248c2636278682fce92c17aeb8f97a79a39bb62d4112de3e2cb13aa66",
+        "rows": 140,
+        "slots": 14,
+        "spec": "HUNTER:survival",
+        "title": "Survival Hunter Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "bad74e63e459eb72f7f0e2cdb22d8ee738e7e554b202ef2802541a3e8af4485a",
+        "rows": 150,
+        "slots": 15,
+        "spec": "ROGUE:assassination",
+        "title": "Assassination Rogue Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "19354e434eddf706eaa449d02f2ff363b719b577ec35f8d8c0573afaaa4e3b88",
+        "rows": 150,
+        "slots": 15,
+        "spec": "ROGUE:combat",
+        "title": "Combat Rogue Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "c6bb70be81b11de82e3331ad6a9d5a9cee0f521a420aa8afa71f2dd9df3b9749",
+        "rows": 150,
+        "slots": 15,
+        "spec": "ROGUE:subtlety",
+        "title": "Subtlety Rogue Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "ec24b7cebd323e96fa9ce1bc606322050c646f612ca8fdfec9da73198b8949db",
+        "rows": 160,
+        "slots": 16,
+        "spec": "PRIEST:discipline",
+        "title": "Discipline Priest Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "f0d2bb3f51cdc09463dd2ec4a9665c6f4b8f7a9c8c572caa0b2c6af424807a52",
+        "rows": 160,
+        "slots": 16,
+        "spec": "PRIEST:holy",
+        "title": "Holy Priest Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "8ae5cc29ee4a18fc0792ce56bbb94ba8fe2d93f880d6c781dddfae0bde736998",
+        "rows": 160,
+        "slots": 16,
+        "spec": "PRIEST:shadow",
+        "title": "Shadow Priest Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "bb1e4070c19cec67723bfe860e512dfe0546f035d5726220a7e72364949cdaf1",
+        "rows": 157,
+        "slots": 16,
+        "spec": "SHAMAN:elemental",
+        "title": "Elemental Shaman Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "65f91a28eb5e2c71f8d00dfd8488aaf41c605c7ed5c759d9e57a47985bd62e6b",
+        "rows": 137,
+        "slots": 14,
+        "spec": "SHAMAN:enhancement",
+        "title": "Enhancement Shaman Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "d14df0e27dcc1f81ed67e52f063abcc4d3b8dd76946d9959532f034cca8b17f2",
+        "rows": 154,
+        "slots": 16,
+        "spec": "SHAMAN:restoration",
+        "title": "Restoration Shaman Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "8802b8cf2fcf4eb2b5027ac9b473fb793618abeaad7034c17c6d8982113f0d5e",
+        "rows": 160,
+        "slots": 16,
+        "spec": "MAGE:arcane",
+        "title": "Arcane Mage Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "0bc22d651153351bfd93ddaf68e313fc3b98a835ed96f5ff134a8ef78f42bb6d",
+        "rows": 160,
+        "slots": 16,
+        "spec": "MAGE:fire",
+        "title": "Fire Mage Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "b70410fd84070672e8918433897d5bea2619a1840952bb42553675e69b30e03c",
+        "rows": 160,
+        "slots": 16,
+        "spec": "MAGE:frost",
+        "title": "Frost Mage Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "08fcd714d83a46009124488be9831f480a877345db0b7fa3662f34dcb123a8e5",
+        "rows": 160,
+        "slots": 16,
+        "spec": "WARLOCK:affliction",
+        "title": "Affliction Warlock Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "e238d37e3450bec6d936b6de5a14a97d327bc604c69ebc042bcaebf7294be5d4",
+        "rows": 160,
+        "slots": 16,
+        "spec": "WARLOCK:demonology",
+        "title": "Demonology Warlock Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "3d83f64f942bcbdb7f9c9eac48a99600b7bfda177849dec32f456ae5fa4fd12c",
+        "rows": 160,
+        "slots": 16,
+        "spec": "WARLOCK:destruction",
+        "title": "Destruction Warlock Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "105bacf7a3e9b980d87fd5bbebaf102c52b083f974b23df83e1093b202824a8c",
+        "rows": 154,
+        "slots": 16,
+        "spec": "DRUID:balance",
+        "title": "Balance Druid Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "5ba9b0affdbc4e621259dbc01ae5dd5d0d7c1d7caf59108e77f5f0dd7e12958e",
+        "rows": 134,
+        "slots": 14,
+        "spec": "DRUID:feral-cat",
+        "title": "Feral (Cat) Druid Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "d815906c1010c42de7771622e1dfaa5016b0bb0199afd68d0ab4668c1f157fda",
+        "rows": 132,
+        "slots": 14,
+        "spec": "DRUID:feral-bear",
+        "title": "Feral (Bear) Druid Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      },
+      {
+        "htmlSha256": "b3ce613fa94c40123a3199572dfcf8ba98a264720182ee1c5c39dbeb97cebd2f",
+        "rows": 153,
+        "slots": 16,
+        "spec": "DRUID:restoration",
+        "title": "Restoration Druid Pre-Raid BiS Gear – World of Warcraft: Forever ForeverWoW.gg"
+      }
+    ]
+  },
+  "sourceSnapshotSha256": "2f12dab09929a1cac16092fd81b3d904bbffbe9770e1f92b49bf5d5bf4649309",
+  "version": "0.10.9",
+  "archive": "ForeverBiSAudit_Forever_v0.10.9_LiveDataSync.zip",
+  "sha256": "a15540385ac59fabe9ba45ae7db870fd13d5e93e85f8c14981be900f5c7a1106",
+  "oldVersion": "0.10.8",
+  "oldSha256": "64ba42507419166085546557ef982fdd51b93d2c40e92ff4aab08238069498e4",
+  "change": "farm-tracker"
 }
