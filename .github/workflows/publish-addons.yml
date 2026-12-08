@@ -10,7 +10,7 @@ on:
       - 'scripts/instance_tracker_v101.b64'
       - 'scripts/instance_tracker_v102.b64'
       - 'scripts/instance_tracker_v104.b64'
-      - 'scripts/dungeon_navigator_v111.b64'
+      - 'scripts/dungeon_navigator_v112.b64'
       - 'scripts/build_quest_phase3.py'
       - 'scripts/phase3_quest_v2.5.0.patch.gz.b64'
       - 'scripts/build_quest_phase4.py'
@@ -274,45 +274,45 @@ jobs:
               with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=true\n')
           PY
 
-      - name: Verify Forever Dungeon Navigator V1.1.1
+      - name: Verify Forever Dungeon Navigator V1.1.2
         id: navigator
         run: |
           set -euo pipefail
           python - <<'PY'
           import base64, hashlib, json, os, pathlib, tempfile, zipfile
           from lupa import lua51, luajit21
-          name='ForeverDungeonNavigator_Forever_v1.1.1_JourneyConflictFix.zip'
-          expected='a7a8b58797e765855a57a4c91155df1130a0f0222b23f29e405c6106f887ff03'
+          name='ForeverDungeonNavigator_Forever_v1.1.2_MultiMapJourneyGuard.zip'
+          expected='6a6c4dcaf0ac55c8f0a4ed37bf251e822da3d292171f32f61f535ca00c616f11'
           old=json.load(open('catalog.json'))['apps']
           previous=next(a for a in old if a['id']=='forever-dungeon-navigator')
           assert previous['folders']==['ForeverDungeonNavigator']
           p=pathlib.Path('addons')/name
-          if previous['version']=='1.1.1':
+          if previous['version']=='1.1.2':
               assert previous['sha256']==expected and previous['archive']==name
               assert hashlib.sha256(p.read_bytes()).hexdigest()==expected
               with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=false\n')
           else:
-              assert previous['version']=='1.1.0' and previous['sha256']=='41fffa767b376e3487c1ace6031b4119206cebaa78fb7867c4fbb69bfeb730f6'
-              assert previous['archive']=='ForeverDungeonNavigator_Forever_v1.1.0_BossClick_RouteFocus.zip'
+              assert previous['version']=='1.1.1' and previous['sha256']=='a7a8b58797e765855a57a4c91155df1130a0f0222b23f29e405c6106f887ff03'
+              assert previous['archive']=='ForeverDungeonNavigator_Forever_v1.1.1_JourneyConflictFix.zip'
               src=pathlib.Path('addons')/previous['archive']
               assert hashlib.sha256(src.read_bytes()).hexdigest()==previous['sha256']
-              b=base64.b64decode(pathlib.Path('scripts/dungeon_navigator_v111.b64').read_text().strip(),validate=True)
-              assert len(b)==36519 and hashlib.sha256(b).hexdigest()==expected
+              b=base64.b64decode(pathlib.Path('scripts/dungeon_navigator_v112.b64').read_text().strip(),validate=True)
+              assert len(b)==40227 and hashlib.sha256(b).hexdigest()==expected
               if p.exists(): assert p.read_bytes()==b
               else: p.write_bytes(b)
               with tempfile.TemporaryDirectory() as td:
                   with zipfile.ZipFile(p) as z:
                       assert z.testzip() is None
-                      assert len(z.namelist())==12 and len(set(z.namelist()))==12
+                      assert len(z.namelist())==13 and len(set(z.namelist()))==13
                       assert all(n.startswith('ForeverDungeonNavigator/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
-                      assert '## Version: 1.1.1' in z.read('ForeverDungeonNavigator/ForeverDungeonNavigator.toc').decode().splitlines()
+                      assert '## Version: 1.1.2' in z.read('ForeverDungeonNavigator/ForeverDungeonNavigator.toc').decode().splitlines()
                       z.extractall(td)
                   root=pathlib.Path(td)/'ForeverDungeonNavigator'
                   for engine in (lua51,luajit21):
                       L=engine.LuaRuntime(unpack_returned_tuples=True)
                       for f in root.rglob('*.lua'): L.eval('function(p) assert(loadfile(p)) end')(str(f))
                       tests=sorted((root/'tests').glob('test_*.lua'))
-                      assert len(tests)==1
+                      assert len(tests)==2
                       for f in tests:
                           R=engine.LuaRuntime(unpack_returned_tuples=True)
                           R.globals().ADDON_ROOT=str(root)+'/'
@@ -446,10 +446,10 @@ jobs:
           if navigator:
               nid='forever-dungeon-navigator'
               assert nid in old and set(new)==set(old)
-              assert old[nid]['version']=='1.1.0' and old[nid]['sha256']=='41fffa767b376e3487c1ace6031b4119206cebaa78fb7867c4fbb69bfeb730f6'
+              assert old[nid]['version']=='1.1.1' and old[nid]['sha256']=='a7a8b58797e765855a57a4c91155df1130a0f0222b23f29e405c6106f887ff03'
               a=new[nid]
-              assert a['version']=='1.1.1' and a['folders']==old[nid]['folders']==['ForeverDungeonNavigator'] and a['sha256']=='a7a8b58797e765855a57a4c91155df1130a0f0222b23f29e405c6106f887ff03'
-              assert a['archive']=='ForeverDungeonNavigator_Forever_v1.1.1_JourneyConflictFix.zip'
+              assert a['version']=='1.1.2' and a['folders']==old[nid]['folders']==['ForeverDungeonNavigator'] and a['sha256']=='6a6c4dcaf0ac55c8f0a4ed37bf251e822da3d292171f32f61f535ca00c616f11'
+              assert a['archive']=='ForeverDungeonNavigator_Forever_v1.1.2_MultiMapJourneyGuard.zip'
           elif tracker:
               tid='forever-instance-tracker'
               assert tid in old and set(new)==set(old)
