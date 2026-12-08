@@ -6,6 +6,7 @@ on:
     paths:
       - 'addons/*.zip'
       - 'scripts/build_catalog.py'
+      - 'scripts/instance_tracker_v100.b64'
       - 'scripts/build_quest_phase3.py'
       - 'scripts/phase3_quest_v2.5.0.patch.gz.b64'
       - 'scripts/build_quest_phase4.py'
@@ -221,8 +222,47 @@ jobs:
           PY
           echo 'changed=true' >> "$GITHUB_OUTPUT"
 
+      - name: Verify Forever Instance Tracker V1.0.0
+        id: tracker
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import base64, hashlib, json, os, pathlib, tempfile, zipfile
+          from lupa import lua51, luajit21
+          name='ForeverInstanceTracker_Forever_v1.0.0.zip'
+          expected='c68a18c660fbe4b566847e061e19fd2533d3d88dc6a756277710c9eb6d79f3a2'
+          old=json.load(open('catalog.json'))['apps']
+          previous=next((a for a in old if a['id']=='forever-instance-tracker'),None)
+          if previous:
+              assert previous['folders']==['ForeverInstanceTracker']
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=false\n')
+          else:
+              assert all('foreverinstancetracker' not in [x.lower() for x in a['folders']] for a in old)
+              b=base64.b64decode(pathlib.Path('scripts/instance_tracker_v100.b64').read_text().strip(),validate=True)
+              assert hashlib.sha256(b).hexdigest()==expected
+              p=pathlib.Path('addons')/name
+              if p.exists(): assert p.read_bytes()==b
+              else: p.write_bytes(b)
+              with tempfile.TemporaryDirectory() as td:
+                  with zipfile.ZipFile(p) as z:
+                      assert z.testzip() is None
+                      assert len(z.namelist())==7 and len(set(z.namelist()))==7
+                      assert all(n.startswith('ForeverInstanceTracker/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
+                      assert '## Version: 1.0.0' in z.read('ForeverInstanceTracker/ForeverInstanceTracker.toc').decode().splitlines()
+                      z.extractall(td)
+                  root=pathlib.Path(td)/'ForeverInstanceTracker'
+                  for engine in (lua51,luajit21):
+                      L=engine.LuaRuntime(unpack_returned_tuples=True)
+                      for f in root.rglob('*.lua'): L.eval('function(p) assert(loadfile(p)) end')(str(f))
+                      for f in sorted((root/'tests').glob('test_*.lua')):
+                          R=engine.LuaRuntime(unpack_returned_tuples=True)
+                          R.globals().ADDON_ROOT=str(root)+'/'
+                          R.execute("dofile(ADDON_ROOT..'tests/"+f.name+"')")
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=true\n')
+          PY
+
       - name: Verify and refresh Forever BiS data
-        if: steps.smart.outputs.changed != 'true' && steps.party.outputs.changed != 'true'
+        if: steps.smart.outputs.changed != 'true' && steps.party.outputs.changed != 'true' && steps.tracker.outputs.changed != 'true'
         id: bis
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -315,13 +355,14 @@ jobs:
           retention-days: 30
 
       - name: Validate every ZIP and generate a release
-        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true' || steps.party.outputs.changed == 'true'
+        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true' || steps.party.outputs.changed == 'true' || steps.tracker.outputs.changed == 'true'
         env:
           REPO: ${{ github.repository }}
           RUN_NUMBER: ${{ github.run_number }}
           SMART_CHANGED: ${{ steps.smart.outputs.changed }}
           BIS_CHANGED: ${{ steps.bis.outputs.changed }}
           PARTY_CHANGED: ${{ steps.party.outputs.changed }}
+          TRACKER_CHANGED: ${{ steps.tracker.outputs.changed }}
         run: |
           set -euo pipefail
           python3 scripts/build_catalog.py --root . --repo "$REPO" \
@@ -334,11 +375,18 @@ jobs:
           smart = os.environ.get('SMART_CHANGED') == 'true'
           bis = os.environ.get('BIS_CHANGED') == 'true'
           party = os.environ.get('PARTY_CHANGED') == 'true'
-          assert sum((smart,bis,party)) == 1, 'exactly one reviewed change expected'
+          tracker = os.environ.get('TRACKER_CHANGED') == 'true'
+          assert sum((smart,bis,party,tracker)) == 1, 'exactly one reviewed change expected'
           target = 'forever-bi-saudit'
           smart_id = 'forever-smart-interact'
           party_id = 'forever-party-finder'
-          if party:
+          if tracker:
+              tid='forever-instance-tracker'
+              assert tid not in old and set(new)==set(old)|{tid}
+              a=new[tid]
+              assert a['version']=='1.0.0' and a['folders']==['ForeverInstanceTracker'] and a['sha256']=='c68a18c660fbe4b566847e061e19fd2533d3d88dc6a756277710c9eb6d79f3a2'
+              assert a['archive']=='ForeverInstanceTracker_Forever_v1.0.0.zip'
+          elif party:
               assert set(new) == set(old), 'unexpected addon set change'
               assert old[party_id]['version']=='1.0.5' and old[party_id]['sha256']=='9610b3faee74de25d70cf389aed93133030f5158c699ae89304862e13210f7fa'
               a=new[party_id]
@@ -363,7 +411,7 @@ jobs:
           PY
           test "$(find dist -maxdepth 1 -type f -name '*.zip' | wc -l)" -ge 1
       - name: Create draft, verify uploaded assets, publish latest
-        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true' || steps.party.outputs.changed == 'true'
+        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true' || steps.party.outputs.changed == 'true' || steps.tracker.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -389,13 +437,17 @@ jobs:
             gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverSmartInteract_Forever_v1.1.9.zip' --dir verify
             cmp dist/ForeverSmartInteract_Forever_v1.1.9.zip verify/ForeverSmartInteract_Forever_v1.1.9.zip
           fi
+          if test -f dist/ForeverInstanceTracker_Forever_v1.0.0.zip; then
+            gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverInstanceTracker_Forever_v1.0.0.zip' --dir verify
+            cmp dist/ForeverInstanceTracker_Forever_v1.0.0.zip verify/ForeverInstanceTracker_Forever_v1.0.0.zip
+          fi
           gh release edit "$tag" --repo "$GH_REPO" --draft=false --latest
           curl --fail --location --retry 3 --retry-delay 2 --max-time 120 \
             "https://github.com/$GH_REPO/releases/latest/download/catalog.json" \
             -o verify/catalog_public.json
           cmp dist/catalog.json verify/catalog_public.json
       - name: Record new baseline for subsequent versions
-        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true' || steps.party.outputs.changed == 'true'
+        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true' || steps.party.outputs.changed == 'true' || steps.tracker.outputs.changed == 'true'
         run: |
           set -euo pipefail
           cp dist/catalog.json catalog.json
