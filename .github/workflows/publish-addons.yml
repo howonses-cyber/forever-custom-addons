@@ -9,7 +9,8 @@ on:
       - 'scripts/instance_tracker_v100.b64'
       - 'scripts/instance_tracker_v101.b64'
       - 'scripts/instance_tracker_v102.b64'
-      - 'scripts/instance_tracker_v107.b64'
+      - 'scripts/instance_tracker_v108.b64'
+      - 'scripts/smart_interact_v120.b64'
       - 'scripts/dungeon_navigator_v112.b64'
       - 'scripts/build_quest_phase3.py'
       - 'scripts/phase3_quest_v2.5.0.patch.gz.b64'
@@ -195,61 +196,69 @@ jobs:
           python3 scripts/party_in_raid/tests/test_party.py \
             --addon-root scripts/party_in_raid/ForeverPartyInRaid
 
-      - name: Verify Forever Smart Interact V1.1.9
+      - name: Verify Forever Smart Interact V1.2.0
         id: smart
         run: |
           set -euo pipefail
-          if python -c 'import json,sys;sys.exit(0 if any(a["id"]=="forever-smart-interact" and a["version"]=="1.1.9" and a["sha256"]=="177bd1c0aec8969f6be5453fa553a79bbe595d03f14b0473f952eea6fd502e45" for a in json.load(open("catalog.json"))["apps"]) else 1)'; then
-            echo 'changed=false' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          python -c 'import json; a=next(a for a in json.load(open("catalog.json"))["apps"] if a["id"]=="forever-smart-interact"); assert a["version"]=="1.1.8" and a["sha256"]=="6909deef332ce8a1d176e2b976afd918ddad36bdbbcf81ad45988fa359651d83"'
-          echo '177bd1c0aec8969f6be5453fa553a79bbe595d03f14b0473f952eea6fd502e45  addons/ForeverSmartInteract_Forever_v1.1.9.zip' | sha256sum -c -
           python - <<'PY'
-          import pathlib, tempfile, zipfile
+          import base64, hashlib, json, os, pathlib, tempfile, zipfile
           from lupa import lua51, luajit21
-          p=pathlib.Path('addons/ForeverSmartInteract_Forever_v1.1.9.zip')
-          with tempfile.TemporaryDirectory() as tmp:
-              with zipfile.ZipFile(p) as z:
-                  assert z.testzip() is None
-                  assert all(n.startswith('ForeverSmartInteract/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
-                  assert '## Version: 1.1.9' in z.read('ForeverSmartInteract/ForeverSmartInteract.toc').decode().splitlines()
-                  z.extractall(tmp)
-              root=pathlib.Path(tmp)/'ForeverSmartInteract'
-              for eng in (lua51,luajit21):
-                  L=eng.LuaRuntime(unpack_returned_tuples=True)
-                  for f in root.rglob('*.lua'):
-                      L.eval('function(p) assert(loadfile(p)) end')(str(f))
-                  L.globals().arg=L.table_from([str(root)])
-                  L.execute("dofile(arg[1]..'/tests/test.lua')")
-                  print('PASS Smart Interact',eng.__name__)
+          name='ForeverSmartInteract_Forever_v1.2.0_QuestAdvance.zip'
+          expected='6aad4faa89570acfb046498d9e76e3a5072d86efb0cd7a5a5680467639d69445'
+          old=next(a for a in json.load(open('catalog.json'))['apps'] if a['id']=='forever-smart-interact')
+          p=pathlib.Path('addons')/name
+          if old['version']=='1.2.0':
+              assert old['sha256']==expected and hashlib.sha256(p.read_bytes()).hexdigest()==expected
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=false\n')
+          else:
+              assert old['version']=='1.1.9' and old['sha256']=='177bd1c0aec8969f6be5453fa553a79bbe595d03f14b0473f952eea6fd502e45'
+              src=pathlib.Path('addons')/old['archive']
+              assert hashlib.sha256(src.read_bytes()).hexdigest()==old['sha256']
+              b=base64.b64decode(pathlib.Path('scripts/smart_interact_v120.b64').read_text().strip(),validate=True)
+              assert len(b)==66814 and hashlib.sha256(b).hexdigest()==expected
+              p.write_bytes(b)
+              with tempfile.TemporaryDirectory() as td:
+                  with zipfile.ZipFile(p) as z:
+                      assert z.testzip() is None and len(z.namelist())==10
+                      assert all(n.startswith('ForeverSmartInteract/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
+                      assert '## Version: 1.2.0' in z.read('ForeverSmartInteract/ForeverSmartInteract.toc').decode().splitlines()
+                      with zipfile.ZipFile(src) as prior:
+                          assert z.read('ForeverSmartInteract/Totems.lua')==prior.read('ForeverSmartInteract/Totems.lua')
+                      z.extractall(td)
+                  root=pathlib.Path(td)/'ForeverSmartInteract'
+                  for engine in (lua51,luajit21):
+                      L=engine.LuaRuntime(unpack_returned_tuples=True)
+                      for f in root.rglob('*.lua'): L.eval('function(p) assert(loadfile(p)) end')(str(f))
+                      L.globals().arg=L.table_from([str(root)])
+                      L.execute("dofile(arg[1]..'/tests/test.lua')")
+              src.unlink()
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=true\n')
           PY
-          echo 'changed=true' >> "$GITHUB_OUTPUT"
 
-      - name: Verify Forever Instance Tracker V1.0.7
+      - name: Verify Forever Instance Tracker V1.0.8
         id: tracker
         run: |
           set -euo pipefail
           python - <<'PY'
           import base64, hashlib, json, os, pathlib, tempfile, zipfile
           from lupa import lua51, luajit21
-          name='ForeverInstanceTracker_Forever_v1.0.7_ResetCallTracking.zip'
-          expected='a6c089685c049314e5411a6c53ec0b4a3de36bb8d3f2fb3a4ecf0f7cdf938c91'
+          name='ForeverInstanceTracker_Forever_v1.0.8_WindowControls.zip'
+          expected='141047c3f88bbe979f335e4a4ce2844d021a614b6d2f307c8aa6ba93055f0b45'
           old=json.load(open('catalog.json'))['apps']
           previous=next(a for a in old if a['id']=='forever-instance-tracker')
           assert previous['folders']==['ForeverInstanceTracker']
           p=pathlib.Path('addons')/name
-          if previous['version']=='1.0.7':
+          if previous['version']=='1.0.8':
               assert previous['sha256']==expected and previous['archive']==name
               assert hashlib.sha256(p.read_bytes()).hexdigest()==expected
               with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=false\n')
           else:
-              assert previous['version']=='1.0.6' and previous['sha256']=='d09a91e30adb136d40f3a102f9fbddf2ad39dcdb886cea7a23cd00391049c900'
-              assert previous['archive']=='ForeverInstanceTracker_Forever_v1.0.6_IndependentRunTimers.zip'
+              assert previous['version']=='1.0.7' and previous['sha256']=='a6c089685c049314e5411a6c53ec0b4a3de36bb8d3f2fb3a4ecf0f7cdf938c91'
+              assert previous['archive']=='ForeverInstanceTracker_Forever_v1.0.7_ResetCallTracking.zip'
               src=pathlib.Path('addons')/previous['archive']
               assert hashlib.sha256(src.read_bytes()).hexdigest()==previous['sha256']
-              b=base64.b64decode(pathlib.Path('scripts/instance_tracker_v107.b64').read_text().strip(),validate=True)
-              assert len(b)==34110 and hashlib.sha256(b).hexdigest()==expected
+              b=base64.b64decode(pathlib.Path('scripts/instance_tracker_v108.b64').read_text().strip(),validate=True)
+              assert len(b)==36887 and hashlib.sha256(b).hexdigest()==expected
               if p.exists(): assert p.read_bytes()==b
               else: p.write_bytes(b)
               with tempfile.TemporaryDirectory() as td:
@@ -257,7 +266,7 @@ jobs:
                       assert z.testzip() is None
                       assert len(z.namelist())==7 and len(set(z.namelist()))==7
                       assert all(n.startswith('ForeverInstanceTracker/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
-                      assert '## Version: 1.0.7' in z.read('ForeverInstanceTracker/ForeverInstanceTracker.toc').decode().splitlines()
+                      assert '## Version: 1.0.8' in z.read('ForeverInstanceTracker/ForeverInstanceTracker.toc').decode().splitlines()
                       z.extractall(td)
                   root=pathlib.Path(td)/'ForeverInstanceTracker'
                   for engine in (lua51,luajit21):
@@ -439,11 +448,18 @@ jobs:
           party = os.environ.get('PARTY_CHANGED') == 'true'
           tracker = os.environ.get('TRACKER_CHANGED') == 'true'
           navigator = os.environ.get('NAVIGATOR_CHANGED') == 'true'
-          assert sum((smart,bis,party,tracker,navigator)) == 1, 'exactly one reviewed change expected'
+          assert sum((smart,bis,party,tracker,navigator)) == 1 or (smart and tracker and not (bis or party or navigator)), 'only reviewed changes expected'
           target = 'forever-bi-saudit'
           smart_id = 'forever-smart-interact'
           party_id = 'forever-party-finder'
-          if navigator:
+          if smart and tracker:
+              tid='forever-instance-tracker'
+              assert set(new)==set(old)
+              assert old[tid]['version']=='1.0.7' and old[tid]['sha256']=='a6c089685c049314e5411a6c53ec0b4a3de36bb8d3f2fb3a4ecf0f7cdf938c91'
+              assert new[tid]['version']=='1.0.8' and new[tid]['sha256']=='141047c3f88bbe979f335e4a4ce2844d021a614b6d2f307c8aa6ba93055f0b45' and new[tid]['folders']==old[tid]['folders']==['ForeverInstanceTracker'] and new[tid]['archive']=='ForeverInstanceTracker_Forever_v1.0.8_WindowControls.zip'
+              assert old[smart_id]['version']=='1.1.9' and old[smart_id]['sha256']=='177bd1c0aec8969f6be5453fa553a79bbe595d03f14b0473f952eea6fd502e45'
+              assert new[smart_id]['version']=='1.2.0' and new[smart_id]['sha256']=='6aad4faa89570acfb046498d9e76e3a5072d86efb0cd7a5a5680467639d69445' and new[smart_id]['folders']==old[smart_id]['folders']==['ForeverSmartInteract'] and new[smart_id]['archive']=='ForeverSmartInteract_Forever_v1.2.0_QuestAdvance.zip'
+          elif navigator:
               nid='forever-dungeon-navigator'
               assert nid in old and set(new)==set(old)
               assert old[nid]['version']=='1.1.1' and old[nid]['sha256']=='a7a8b58797e765855a57a4c91155df1130a0f0222b23f29e405c6106f887ff03'
@@ -453,10 +469,10 @@ jobs:
           elif tracker:
               tid='forever-instance-tracker'
               assert tid in old and set(new)==set(old)
-              assert old[tid]['version']=='1.0.6' and old[tid]['sha256']=='d09a91e30adb136d40f3a102f9fbddf2ad39dcdb886cea7a23cd00391049c900'
+              assert old[tid]['version']=='1.0.7' and old[tid]['sha256']=='a6c089685c049314e5411a6c53ec0b4a3de36bb8d3f2fb3a4ecf0f7cdf938c91'
               a=new[tid]
-              assert a['version']=='1.0.7' and a['folders']==old[tid]['folders']==['ForeverInstanceTracker'] and a['sha256']=='a6c089685c049314e5411a6c53ec0b4a3de36bb8d3f2fb3a4ecf0f7cdf938c91'
-              assert a['archive']=='ForeverInstanceTracker_Forever_v1.0.7_ResetCallTracking.zip'
+              assert a['version']=='1.0.8' and a['folders']==old[tid]['folders']==['ForeverInstanceTracker'] and a['sha256']=='141047c3f88bbe979f335e4a4ce2844d021a614b6d2f307c8aa6ba93055f0b45'
+              assert a['archive']=='ForeverInstanceTracker_Forever_v1.0.8_WindowControls.zip'
           elif party:
               assert set(new) == set(old), 'unexpected addon set change'
               assert old[party_id]['version']=='1.0.5' and old[party_id]['sha256']=='9610b3faee74de25d70cf389aed93133030f5158c699ae89304862e13210f7fa'
@@ -464,11 +480,11 @@ jobs:
               assert a['version']=='1.0.7' and a['folders']==old[party_id]['folders']==['ForeverPartyFinder']
               assert a['sha256']=='1ebe3c92bdf4b2685c49ef0d54d5b107e3d89c73fff6bcdfc66b5d8cee097591' and a['archive']=='ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip'
           elif smart:
-              assert smart_id in old and old[smart_id]['version']=='1.1.8'
+              assert smart_id in old and old[smart_id]['version']=='1.1.9'
               assert set(new) == set(old), 'unexpected addon set change'
               a = new[smart_id]
-              assert a['version']=='1.1.9' and a['folders']==old[smart_id]['folders']==['ForeverSmartInteract']
-              assert a['sha256']=='177bd1c0aec8969f6be5453fa553a79bbe595d03f14b0473f952eea6fd502e45' and a['archive']=='ForeverSmartInteract_Forever_v1.1.9.zip'
+              assert a['version']=='1.2.0' and a['folders']==old[smart_id]['folders']==['ForeverSmartInteract']
+              assert a['sha256']=='6aad4faa89570acfb046498d9e76e3a5072d86efb0cd7a5a5680467639d69445' and a['archive']=='ForeverSmartInteract_Forever_v1.2.0_QuestAdvance.zip'
           else:
               assert set(new) == set(old), 'unexpected addon set change'
               candidate = json.load(open('bis-sync/live_candidate.json'))
@@ -504,10 +520,9 @@ jobs:
           bis="$(python -c 'import json;print(next(a["archive"] for a in json.load(open("dist/catalog.json"))["apps"] if a["id"]=="forever-bi-saudit"))')"
           gh release download "$tag" --repo "$GH_REPO" --pattern "$bis" --dir verify
           cmp "dist/$bis" "verify/$bis"
-          if test -f dist/ForeverSmartInteract_Forever_v1.1.9.zip; then
-            gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverSmartInteract_Forever_v1.1.9.zip' --dir verify
-            cmp dist/ForeverSmartInteract_Forever_v1.1.9.zip verify/ForeverSmartInteract_Forever_v1.1.9.zip
-          fi
+          fsi="$(python -c 'import json;print(next(a["archive"] for a in json.load(open("dist/catalog.json"))["apps"] if a["id"]=="forever-smart-interact"))')"
+          gh release download "$tag" --repo "$GH_REPO" --pattern "$fsi" --dir verify
+          cmp "dist/$fsi" "verify/$fsi"
           fit="$(python -c 'import json;print(next(a["archive"] for a in json.load(open("dist/catalog.json"))["apps"] if a["id"]=="forever-instance-tracker"))')"
           gh release download "$tag" --repo "$GH_REPO" --pattern "$fit" --dir verify
           cmp "dist/$fit" "verify/$fit"
