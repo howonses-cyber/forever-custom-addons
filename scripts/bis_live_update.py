@@ -287,6 +287,7 @@ def build(root):
             if (folder/'tests/test_reliability.lua').exists():test_names+=('test_reliability.lua',)
             if (folder/'tests/test_farm_tracker.lua').exists():test_names+=('test_farm_tracker.lua',)
             if (folder/'tests/test_acquisition_wings.lua').exists():test_names+=('test_acquisition_wings.lua',)
+            if (folder/'tests/test_raid.lua').exists():test_names+=('test_raid.lua',)
             for test in test_names:
                 R=eng.LuaRuntime(unpack_returned_tuples=True);R.globals().ADDON_ROOT=str(folder)+'/'
                 loader=R.eval('function(s) return assert(loadstring(s)) end')

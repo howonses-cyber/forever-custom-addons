@@ -62,6 +62,8 @@ on:
       - 'scripts/quest_v2.9.6_delta.gz.b64'
       - 'scripts/quest_v2.9.5_delta.gz.b64'
       - 'scripts/bis_live_update.py'
+      - 'scripts/bis_v0110_exact_delta.gz.b64'
+      - 'scripts/build_bis_raid_v0110.py'
       - 'scripts/build_bis_tracker.py'
       - 'scripts/bis_tracker/**'
       - 'scripts/build_bis_wowhead_v01011.py'
@@ -352,6 +354,8 @@ jobs:
             cp verified_bis/addons/ForeverBiSAudit_Forever_v0.10.1_LiveDataSync.zip addons/
             cp verified_bis/bis-sync/live_candidate.json bis-sync/
             rm -f addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip
+          elif test "$old_version" = 0.10.11 && test -f scripts/bis_v0110_exact_delta.gz.b64; then
+            python scripts/build_bis_raid_v0110.py
           elif test "$old_version" = 0.10.2; then
             python scripts/build_bis_wowf_snapshot.py
           elif test "$old_version" = 0.10.8; then
@@ -403,7 +407,9 @@ jobs:
           old=next(x for x in json.load(open('catalog.json'))['apps'] if x['id']=='forever-bi-saudit')
           c=json.load(open('bis-sync/live_candidate.json'))
           assert c['oldVersion']==old['version'] and c['oldSha256']==old['sha256']
-          assert c['version']=='.'.join(old['version'].split('.')[:2]+[str(int(old['version'].split('.')[2])+1)])
+          normal='.'.join(old['version'].split('.')[:2]+[str(int(old['version'].split('.')[2])+1)])
+          reviewed_raid=(old['version']=='0.10.11' and old['sha256']=='4ad6f1c8f643a2acd379489d660794d9399b5351aedda8e9af1d60d66d3541a6' and c['version']=='0.11.0' and c['sha256']=='0ba070e607454f09137c975767792bfca35874b39f0b044532b4c84390b2e86d')
+          assert c['version']==normal or reviewed_raid
           assert c['archive']=='ForeverBiSAudit_Forever_v'+c['version']+'_LiveDataSync.zip'
           p=pathlib.Path('addons')/c['archive']
           assert hashlib.sha256(p.read_bytes()).hexdigest()==c['sha256']
