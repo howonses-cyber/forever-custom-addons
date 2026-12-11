@@ -9,6 +9,7 @@ on:
       - 'scripts/party_finder_v108.b64'
       - 'scripts/party_finder_v109.b64'
       - 'scripts/party_finder_v110.b64'
+      - 'scripts/party_finder_v111.b64'
       - 'scripts/instance_tracker_v100.b64'
       - 'scripts/instance_tracker_v101.b64'
       - 'scripts/instance_tracker_v102.b64'
@@ -163,7 +164,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Verify Forever Party Finder V1.0.10 on Lua 5.1 and LuaJIT
+      - name: Verify Forever Party Finder V1.0.11 on Lua 5.1 and LuaJIT
         id: party
         run: |
           set -euo pipefail
@@ -172,28 +173,28 @@ jobs:
           from lupa import lua51, luajit21
           old = next(a for a in json.load(open('catalog.json'))['apps'] if a['id']=='forever-party-finder')
           assert old['folders']==['ForeverPartyFinder']
-          p=pathlib.Path('addons/ForeverPartyFinder_Forever_v1.0.10_NativeRefreshFix.zip')
-          previous=pathlib.Path('addons/ForeverPartyFinder_Forever_v1.0.9_RefreshCopy.zip')
-          change=old['version']=='1.0.9'
+          p=pathlib.Path('addons/ForeverPartyFinder_Forever_v1.0.11_RecruitmentManager.zip')
+          previous=pathlib.Path('addons/ForeverPartyFinder_Forever_v1.0.10_NativeRefreshFix.zip')
+          change=old['version']=='1.0.10'
           if change:
-              assert old['archive']=='ForeverPartyFinder_Forever_v1.0.9_RefreshCopy.zip' and old['sha256']=='5b93ab499add2dfb4ff151846daddb38afd74dc3f07f12a98e26d167597b639e'
+              assert old['archive']=='ForeverPartyFinder_Forever_v1.0.10_NativeRefreshFix.zip' and old['sha256']=='c73674feed5e53ecfa99040f3b3ca0e60a5ea24428cc439ef82c07f5b3d7e6b6'
               assert hashlib.sha256(previous.read_bytes()).hexdigest()==old['sha256']
-              blob=base64.b64decode(pathlib.Path('scripts/party_finder_v110.b64').read_text().strip(),validate=True)
-              assert len(blob)==61485 and hashlib.sha256(blob).hexdigest()=='c73674feed5e53ecfa99040f3b3ca0e60a5ea24428cc439ef82c07f5b3d7e6b6'
+              blob=base64.b64decode(pathlib.Path('scripts/party_finder_v111.b64').read_text().strip(),validate=True)
+              assert len(blob)==66486 and hashlib.sha256(blob).hexdigest()=='c1a6639305da17832ec786bfd7c795f8d99d7914e5dfece59777117f93f1c3ba'
               if p.exists(): assert p.read_bytes()==blob
               else: p.write_bytes(blob)
           else:
-              assert old['version']=='1.0.10' and old['archive']==p.name and old['sha256']=='c73674feed5e53ecfa99040f3b3ca0e60a5ea24428cc439ef82c07f5b3d7e6b6'
-          assert hashlib.sha256(p.read_bytes()).hexdigest()=='c73674feed5e53ecfa99040f3b3ca0e60a5ea24428cc439ef82c07f5b3d7e6b6'
+              assert old['version']=='1.0.11' and old['archive']==p.name and old['sha256']=='c1a6639305da17832ec786bfd7c795f8d99d7914e5dfece59777117f93f1c3ba'
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='c1a6639305da17832ec786bfd7c795f8d99d7914e5dfece59777117f93f1c3ba'
           with tempfile.TemporaryDirectory() as td:
               with zipfile.ZipFile(p) as z:
                   names=z.namelist()
                   assert z.testzip() is None and len(names)==len(set(names))==7
                   assert all(n.startswith('ForeverPartyFinder/') and '..' not in pathlib.PurePosixPath(n).parts and '\\' not in n for n in names)
-                  assert '## Version: 1.0.10' in z.read('ForeverPartyFinder/ForeverPartyFinder.toc').decode().splitlines()
+                  assert '## Version: 1.0.11' in z.read('ForeverPartyFinder/ForeverPartyFinder.toc').decode().splitlines()
                   if change:
                       with zipfile.ZipFile(previous) as prior:
-                          for n in ('Catalog.lua',):
+                          for n in ('Catalog.lua','Native.lua'):
                               assert prior.read('ForeverPartyFinder/'+n)==z.read('ForeverPartyFinder/'+n)
                   z.extractall(td)
               root=pathlib.Path(td)/'ForeverPartyFinder'
@@ -202,7 +203,7 @@ jobs:
                   for f in root.rglob('*.lua'): L.eval('function(p) assert(loadfile(p)) end')(str(f))
                   L.globals().arg=L.table_from([str(root)])
                   L.execute("dofile(arg[1] .. '/tests/test.lua')")
-                  print('PASS Party Finder 1.0.10',engine.__name__)
+                  print('PASS Party Finder 1.0.11',engine.__name__)
           if change: previous.unlink()
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed='+('true' if change else 'false')+'\n')
           PY
@@ -497,10 +498,10 @@ jobs:
               assert a['archive']=='ForeverInstanceTracker_Forever_v1.3.0_ExitClockCompact.zip'
           elif party:
               assert set(new) == set(old), 'unexpected addon set change'
-              assert old[party_id]['version']=='1.0.9' and old[party_id]['sha256']=='5b93ab499add2dfb4ff151846daddb38afd74dc3f07f12a98e26d167597b639e'
+              assert old[party_id]['version']=='1.0.10' and old[party_id]['sha256']=='c73674feed5e53ecfa99040f3b3ca0e60a5ea24428cc439ef82c07f5b3d7e6b6'
               a=new[party_id]
-              assert a['version']=='1.0.10' and a['folders']==old[party_id]['folders']==['ForeverPartyFinder']
-              assert a['sha256']=='c73674feed5e53ecfa99040f3b3ca0e60a5ea24428cc439ef82c07f5b3d7e6b6' and a['archive']=='ForeverPartyFinder_Forever_v1.0.10_NativeRefreshFix.zip'
+              assert a['version']=='1.0.11' and a['folders']==old[party_id]['folders']==['ForeverPartyFinder']
+              assert a['sha256']=='c1a6639305da17832ec786bfd7c795f8d99d7914e5dfece59777117f93f1c3ba' and a['archive']=='ForeverPartyFinder_Forever_v1.0.11_RecruitmentManager.zip'
           elif smart:
               assert smart_id in old and old[smart_id]['version']=='1.1.9'
               assert set(new) == set(old), 'unexpected addon set change'
