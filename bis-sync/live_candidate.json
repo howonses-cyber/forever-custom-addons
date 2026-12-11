@@ -1,10 +1,13 @@
 {
-  "archive": "ForeverBiSAudit_Forever_v0.10.11_LiveDataSync.zip",
-  "version": "0.10.11",
-  "sha256": "4ad6f1c8f643a2acd379489d660794d9399b5351aedda8e9af1d60d66d3541a6",
-  "oldVersion": "0.10.10",
-  "oldSha256": "79321695596e529fbadd035a1a12b76d443d26ea96b27861273bbf00604398ed",
-  "guideProfiles": 28,
+  "archive": "ForeverBiSAudit_Forever_v0.11.0_LiveDataSync.zip",
+  "version": "0.11.0",
+  "sha256": "0ba070e607454f09137c975767792bfca35874b39f0b044532b4c84390b2e86d",
+  "oldVersion": "0.10.11",
+  "oldSha256": "4ad6f1c8f643a2acd379489d660794d9399b5351aedda8e9af1d60d66d3541a6",
+  "raidItems": 153,
+  "raidDropCandidates": 146,
+  "raidLinkedRewards": 7,
+  "profiles": 28,
   "guideRows": 1370,
-  "coveragePolicy": "Partial original guide coverage; no inferred ranks or item IDs."
+  "coveragePolicy": "Raid loot candidate snapshot; only live Pawn Forever stat scores rank; pre-raid data unchanged."
 }
