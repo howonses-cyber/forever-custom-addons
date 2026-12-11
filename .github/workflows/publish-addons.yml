@@ -6,6 +6,7 @@ on:
     paths:
       - 'addons/*.zip'
       - 'scripts/build_catalog.py'
+      - 'scripts/party_finder_v108.b64'
       - 'scripts/instance_tracker_v100.b64'
       - 'scripts/instance_tracker_v101.b64'
       - 'scripts/instance_tracker_v102.b64'
@@ -160,36 +161,48 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Verify Forever Party Finder V1.0.7 on Lua 5.1 and LuaJIT
+      - name: Verify Forever Party Finder V1.0.8 on Lua 5.1 and LuaJIT
         id: party
         run: |
           set -euo pipefail
-          echo '1ebe3c92bdf4b2685c49ef0d54d5b107e3d89c73fff6bcdfc66b5d8cee097591  addons/ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip' | sha256sum -c -
-          mkdir -p verify_fpf
-          unzip -q addons/ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip -d verify_fpf
           python - <<'PY'
-          from pathlib import Path
+          import base64, hashlib, json, os, pathlib, tempfile, zipfile
           from lupa import lua51, luajit21
-          root = Path('verify_fpf/ForeverPartyFinder').resolve()
-          for engine in (lua51, luajit21):
-              L = engine.LuaRuntime(unpack_returned_tuples=True)
-              for p in root.rglob('*.lua'):
-                  L.eval('function(p) return assert(loadfile(p)) end')(str(p))
-              L.globals().arg = L.table_from([str(root)])
-              L.execute("dofile(arg[1] .. '/tests/test.lua')")
-              print('PASS Party Finder', engine.__name__)
-          PY
-          python - <<'PY'
-          import json, os, pathlib, zipfile
           old = next(a for a in json.load(open('catalog.json'))['apps'] if a['id']=='forever-party-finder')
-          p = pathlib.Path('addons/ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip')
-          with zipfile.ZipFile(p) as z:
-              assert z.testzip() is None
-              assert all(n.startswith('ForeverPartyFinder/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
-              assert '## Version: 1.0.7' in z.read('ForeverPartyFinder/ForeverPartyFinder.toc').decode().splitlines()
-          before = (old['version'],old['sha256'],old['archive'])
-          assert before in [('1.0.5','9610b3faee74de25d70cf389aed93133030f5158c699ae89304862e13210f7fa','ForeverPartyFinder_Forever_v1.0.5_ResponsiveCompact.zip'),('1.0.7','1ebe3c92bdf4b2685c49ef0d54d5b107e3d89c73fff6bcdfc66b5d8cee097591','ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip')]
-          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed='+('true' if before[0]=='1.0.5' else 'false')+'\n')
+          assert old['folders']==['ForeverPartyFinder']
+          p=pathlib.Path('addons/ForeverPartyFinder_Forever_v1.0.8_RecruitmentDedup.zip')
+          previous=pathlib.Path('addons/ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip')
+          change=old['version']=='1.0.7'
+          if change:
+              assert old['archive']=='ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip' and old['sha256']=='1ebe3c92bdf4b2685c49ef0d54d5b107e3d89c73fff6bcdfc66b5d8cee097591'
+              assert hashlib.sha256(previous.read_bytes()).hexdigest()==old['sha256']
+              blob=base64.b64decode(pathlib.Path('scripts/party_finder_v108.b64').read_text().strip(),validate=True)
+              assert len(blob)==57144 and hashlib.sha256(blob).hexdigest()=='fed3238b0dbd7f4579a464a5db8f02066abcc0f757f218e6f5982cf450edbb12'
+              if p.exists(): assert p.read_bytes()==blob
+              else: p.write_bytes(blob)
+          else:
+              assert old['version']=='1.0.8' and old['archive']==p.name and old['sha256']=='fed3238b0dbd7f4579a464a5db8f02066abcc0f757f218e6f5982cf450edbb12'
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='fed3238b0dbd7f4579a464a5db8f02066abcc0f757f218e6f5982cf450edbb12'
+          with tempfile.TemporaryDirectory() as td:
+              with zipfile.ZipFile(p) as z:
+                  names=z.namelist()
+                  assert z.testzip() is None and len(names)==len(set(names))==7
+                  assert all(n.startswith('ForeverPartyFinder/') and '..' not in pathlib.PurePosixPath(n).parts and '\\' not in n for n in names)
+                  assert '## Version: 1.0.8' in z.read('ForeverPartyFinder/ForeverPartyFinder.toc').decode().splitlines()
+                  if change:
+                      with zipfile.ZipFile(previous) as prior:
+                          for n in ('Catalog.lua','Native.lua'):
+                              assert prior.read('ForeverPartyFinder/'+n)==z.read('ForeverPartyFinder/'+n)
+                  z.extractall(td)
+              root=pathlib.Path(td)/'ForeverPartyFinder'
+              for engine in (lua51,luajit21):
+                  L=engine.LuaRuntime(unpack_returned_tuples=True)
+                  for f in root.rglob('*.lua'): L.eval('function(p) assert(loadfile(p)) end')(str(f))
+                  L.globals().arg=L.table_from([str(root)])
+                  L.execute("dofile(arg[1] .. '/tests/test.lua')")
+                  print('PASS Party Finder 1.0.8',engine.__name__)
+          if change: previous.unlink()
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed='+('true' if change else 'false')+'\n')
           PY
 
       - name: Rebuild and verify Forever Party in Raid V1.1.0 native EUI frames
@@ -482,10 +495,10 @@ jobs:
               assert a['archive']=='ForeverInstanceTracker_Forever_v1.3.0_ExitClockCompact.zip'
           elif party:
               assert set(new) == set(old), 'unexpected addon set change'
-              assert old[party_id]['version']=='1.0.5' and old[party_id]['sha256']=='9610b3faee74de25d70cf389aed93133030f5158c699ae89304862e13210f7fa'
+              assert old[party_id]['version']=='1.0.7' and old[party_id]['sha256']=='1ebe3c92bdf4b2685c49ef0d54d5b107e3d89c73fff6bcdfc66b5d8cee097591'
               a=new[party_id]
-              assert a['version']=='1.0.7' and a['folders']==old[party_id]['folders']==['ForeverPartyFinder']
-              assert a['sha256']=='1ebe3c92bdf4b2685c49ef0d54d5b107e3d89c73fff6bcdfc66b5d8cee097591' and a['archive']=='ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip'
+              assert a['version']=='1.0.8' and a['folders']==old[party_id]['folders']==['ForeverPartyFinder']
+              assert a['sha256']=='fed3238b0dbd7f4579a464a5db8f02066abcc0f757f218e6f5982cf450edbb12' and a['archive']=='ForeverPartyFinder_Forever_v1.0.8_RecruitmentDedup.zip'
           elif smart:
               assert smart_id in old and old[smart_id]['version']=='1.1.9'
               assert set(new) == set(old), 'unexpected addon set change'
@@ -520,8 +533,9 @@ jobs:
           mkdir -p verify
           gh release download "$tag" --repo "$GH_REPO" --pattern 'catalog.json' --dir verify
           cmp dist/catalog.json verify/catalog.json
-          gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip' --dir verify
-          cmp dist/ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip verify/ForeverPartyFinder_Forever_v1.0.7_GuildRaid.zip
+          fpf="$(python -c 'import json;print(next(a["archive"] for a in json.load(open("dist/catalog.json"))["apps"] if a["id"]=="forever-party-finder"))')"
+          gh release download "$tag" --repo "$GH_REPO" --pattern "$fpf" --dir verify
+          cmp "dist/$fpf" "verify/$fpf"
           gh release download "$tag" --repo "$GH_REPO" --pattern 'ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip' --dir verify
           cmp dist/ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip verify/ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip
           bis="$(python -c 'import json;print(next(a["archive"] for a in json.load(open("dist/catalog.json"))["apps"] if a["id"]=="forever-bi-saudit"))')"
