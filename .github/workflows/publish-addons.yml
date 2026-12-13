@@ -26,6 +26,7 @@ on:
       - 'scripts/instance_tracker_v182.b64'
       - 'scripts/instance_tracker_v190.b64'
       - 'scripts/farm_ledger_v100.b64'
+      - 'scripts/farm_ledger_v110.b64'
       - 'scripts/smart_interact_v120.b64'
       - 'scripts/dungeon_navigator_v112.b64'
       - 'scripts/build_quest_phase3.py'
@@ -361,27 +362,30 @@ jobs:
               with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=true\n')
           PY
 
-      - name: Verify Forever Farm Ledger V1.0.0
+      - name: Verify Forever Farm Ledger V1.1.0
         id: farm
         run: |
           set -euo pipefail
           python - <<'PY'
           import base64, hashlib, json, os, pathlib, tempfile, zipfile
           from lupa import lua51, luajit21
-          name='ForeverFarmLedger_Forever_v1.0.0.zip'
-          expected='2b311788808e37d1797a90c5a1a951a08d758f20f7787e64fadc9b4430f5c13b'
+          name='ForeverFarmLedger_Forever_v1.1.0_PolishedUI.zip'
+          expected='828c4e5fe464dbfbd27e9966994f0de43640f0bed0f7a589f491a129a67b1a2a'
           old=json.load(open('catalog.json'))['apps']
           previous=next((a for a in old if a['id']=='forever-farm-ledger'), None)
           p=pathlib.Path('addons')/name
-          if previous is not None:
-              assert previous['version']=='1.0.0' and previous['sha256']==expected and previous['archive']==name
+          assert previous is not None and previous['folders']==['ForeverFarmLedger']
+          if previous['version']=='1.1.0':
+              assert previous['version']=='1.1.0' and previous['sha256']==expected and previous['archive']==name
               assert previous['folders']==['ForeverFarmLedger']
               assert hashlib.sha256(p.read_bytes()).hexdigest()==expected
               with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=false\n')
           else:
-              assert not any('foreverfarmledger' in [x.lower() for x in a['folders']] for a in old)
-              b=base64.b64decode(pathlib.Path('scripts/farm_ledger_v100.b64').read_text().strip(),validate=True)
-              assert len(b)==18514 and hashlib.sha256(b).hexdigest()==expected
+              assert previous['version']=='1.0.0' and previous['sha256']=='2b311788808e37d1797a90c5a1a951a08d758f20f7787e64fadc9b4430f5c13b' and previous['archive']=='ForeverFarmLedger_Forever_v1.0.0.zip'
+              src=pathlib.Path('addons')/previous['archive']
+              assert hashlib.sha256(src.read_bytes()).hexdigest()==previous['sha256']
+              b=base64.b64decode(pathlib.Path('scripts/farm_ledger_v110.b64').read_text().strip(),validate=True)
+              assert len(b)==20873 and hashlib.sha256(b).hexdigest()==expected
               if p.exists(): assert p.read_bytes()==b
               else: p.write_bytes(b)
               with tempfile.TemporaryDirectory() as td:
@@ -389,7 +393,7 @@ jobs:
                       assert z.testzip() is None
                       assert len(z.namelist())==8 and len(set(z.namelist()))==8
                       assert all(n.startswith('ForeverFarmLedger/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
-                      assert '## Version: 1.0.0' in z.read('ForeverFarmLedger/ForeverFarmLedger.toc').decode().splitlines()
+                      assert '## Version: 1.1.0' in z.read('ForeverFarmLedger/ForeverFarmLedger.toc').decode().splitlines()
                       z.extractall(td)
                   root=pathlib.Path(td)/'ForeverFarmLedger'
                   for engine in (lua51,luajit21):
@@ -402,6 +406,7 @@ jobs:
                           R.globals().ADDON_ROOT=str(root)+'/'
                           R.execute("dofile(ADDON_ROOT..'tests/"+f.name+"')")
                       print('PASS',engine.__name__,name)
+              src.unlink()
               with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=true\n')
           PY
 
@@ -534,10 +539,11 @@ jobs:
           party_id = 'forever-party-finder'
           if farm:
               fid='forever-farm-ledger'
-              assert fid not in old and set(new)==set(old)|{fid}
+              assert fid in old and set(new)==set(old)
+              assert old[fid]['version']=='1.0.0' and old[fid]['sha256']=='2b311788808e37d1797a90c5a1a951a08d758f20f7787e64fadc9b4430f5c13b'
               a=new[fid]
-              assert a['version']=='1.0.0' and a['folders']==['ForeverFarmLedger'] and a['sha256']=='2b311788808e37d1797a90c5a1a951a08d758f20f7787e64fadc9b4430f5c13b'
-              assert a['archive']=='ForeverFarmLedger_Forever_v1.0.0.zip' and a['optionalDependencies']==['Auctionator']
+              assert a['version']=='1.1.0' and a['folders']==old[fid]['folders']==['ForeverFarmLedger'] and a['sha256']=='828c4e5fe464dbfbd27e9966994f0de43640f0bed0f7a589f491a129a67b1a2a'
+              assert a['archive']=='ForeverFarmLedger_Forever_v1.1.0_PolishedUI.zip' and a['optionalDependencies']==['Auctionator']
           elif smart and tracker:
               tid='forever-instance-tracker'
               assert set(new)==set(old)
@@ -578,7 +584,7 @@ jobs:
               assert new[target]['folders'] == old[target]['folders'] == ['ForeverBiSAudit']
               assert new[target]['sha256'] == candidate['sha256'] and new[target]['archive'] == candidate['archive']
           for k in old:
-              if not ((bis and k == target) or (smart and k == smart_id) or (party and k == party_id) or (tracker and k == 'forever-instance-tracker') or (navigator and k == 'forever-dungeon-navigator')):
+              if not ((bis and k == target) or (smart and k == smart_id) or (party and k == party_id) or (tracker and k == 'forever-instance-tracker') or (navigator and k == 'forever-dungeon-navigator') or (farm and k == 'forever-farm-ledger')):
                   for field in ('sha256','version','folders','archive'):
                       assert old[k][field] == new[k][field], f'unrelated addon changed: {k}/{field}'
           PY
