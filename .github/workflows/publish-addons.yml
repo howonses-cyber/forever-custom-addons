@@ -25,6 +25,7 @@ on:
       - 'scripts/instance_tracker_v181.b64'
       - 'scripts/instance_tracker_v182.b64'
       - 'scripts/instance_tracker_v190.b64'
+      - 'scripts/farm_ledger_v100.b64'
       - 'scripts/smart_interact_v120.b64'
       - 'scripts/dungeon_navigator_v112.b64'
       - 'scripts/build_quest_phase3.py'
@@ -360,8 +361,52 @@ jobs:
               with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=true\n')
           PY
 
+      - name: Verify Forever Farm Ledger V1.0.0
+        id: farm
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import base64, hashlib, json, os, pathlib, tempfile, zipfile
+          from lupa import lua51, luajit21
+          name='ForeverFarmLedger_Forever_v1.0.0.zip'
+          expected='2b311788808e37d1797a90c5a1a951a08d758f20f7787e64fadc9b4430f5c13b'
+          old=json.load(open('catalog.json'))['apps']
+          previous=next((a for a in old if a['id']=='forever-farm-ledger'), None)
+          p=pathlib.Path('addons')/name
+          if previous is not None:
+              assert previous['version']=='1.0.0' and previous['sha256']==expected and previous['archive']==name
+              assert previous['folders']==['ForeverFarmLedger']
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==expected
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=false\n')
+          else:
+              assert not any('foreverfarmledger' in [x.lower() for x in a['folders']] for a in old)
+              b=base64.b64decode(pathlib.Path('scripts/farm_ledger_v100.b64').read_text().strip(),validate=True)
+              assert len(b)==18514 and hashlib.sha256(b).hexdigest()==expected
+              if p.exists(): assert p.read_bytes()==b
+              else: p.write_bytes(b)
+              with tempfile.TemporaryDirectory() as td:
+                  with zipfile.ZipFile(p) as z:
+                      assert z.testzip() is None
+                      assert len(z.namelist())==8 and len(set(z.namelist()))==8
+                      assert all(n.startswith('ForeverFarmLedger/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
+                      assert '## Version: 1.0.0' in z.read('ForeverFarmLedger/ForeverFarmLedger.toc').decode().splitlines()
+                      z.extractall(td)
+                  root=pathlib.Path(td)/'ForeverFarmLedger'
+                  for engine in (lua51,luajit21):
+                      L=engine.LuaRuntime(unpack_returned_tuples=True)
+                      for f in root.rglob('*.lua'): L.eval('function(p) assert(loadfile(p)) end')(str(f))
+                      tests=sorted((root/'tests').glob('test_*.lua'))
+                      assert len(tests)==3
+                      for f in tests:
+                          R=engine.LuaRuntime(unpack_returned_tuples=True)
+                          R.globals().ADDON_ROOT=str(root)+'/'
+                          R.execute("dofile(ADDON_ROOT..'tests/"+f.name+"')")
+                      print('PASS',engine.__name__,name)
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=true\n')
+          PY
+
       - name: Verify and refresh Forever BiS data
-        if: steps.smart.outputs.changed != 'true' && steps.party.outputs.changed != 'true' && steps.tracker.outputs.changed != 'true' && steps.navigator.outputs.changed != 'true'
+        if: steps.smart.outputs.changed != 'true' && steps.party.outputs.changed != 'true' && steps.tracker.outputs.changed != 'true' && steps.navigator.outputs.changed != 'true' && steps.farm.outputs.changed != 'true'
         id: bis
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -458,7 +503,7 @@ jobs:
           retention-days: 30
 
       - name: Validate every ZIP and generate a release
-        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true' || steps.party.outputs.changed == 'true' || steps.tracker.outputs.changed == 'true' || steps.navigator.outputs.changed == 'true'
+        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true' || steps.party.outputs.changed == 'true' || steps.tracker.outputs.changed == 'true' || steps.navigator.outputs.changed == 'true' || steps.farm.outputs.changed == 'true'
         env:
           REPO: ${{ github.repository }}
           RUN_NUMBER: ${{ github.run_number }}
@@ -467,6 +512,7 @@ jobs:
           PARTY_CHANGED: ${{ steps.party.outputs.changed }}
           TRACKER_CHANGED: ${{ steps.tracker.outputs.changed }}
           NAVIGATOR_CHANGED: ${{ steps.navigator.outputs.changed }}
+          FARM_CHANGED: ${{ steps.farm.outputs.changed }}
         run: |
           set -euo pipefail
           python3 scripts/build_catalog.py --root . --repo "$REPO" \
@@ -481,11 +527,18 @@ jobs:
           party = os.environ.get('PARTY_CHANGED') == 'true'
           tracker = os.environ.get('TRACKER_CHANGED') == 'true'
           navigator = os.environ.get('NAVIGATOR_CHANGED') == 'true'
-          assert sum((smart,bis,party,tracker,navigator)) == 1 or (smart and tracker and not (bis or party or navigator)), 'only reviewed changes expected'
+          farm = os.environ.get('FARM_CHANGED') == 'true'
+          assert sum((smart,bis,party,tracker,navigator,farm)) == 1 or (smart and tracker and not (bis or party or navigator or farm)), 'only reviewed changes expected'
           target = 'forever-bi-saudit'
           smart_id = 'forever-smart-interact'
           party_id = 'forever-party-finder'
-          if smart and tracker:
+          if farm:
+              fid='forever-farm-ledger'
+              assert fid not in old and set(new)==set(old)|{fid}
+              a=new[fid]
+              assert a['version']=='1.0.0' and a['folders']==['ForeverFarmLedger'] and a['sha256']=='2b311788808e37d1797a90c5a1a951a08d758f20f7787e64fadc9b4430f5c13b'
+              assert a['archive']=='ForeverFarmLedger_Forever_v1.0.0.zip' and a['optionalDependencies']==['Auctionator']
+          elif smart and tracker:
               tid='forever-instance-tracker'
               assert set(new)==set(old)
               assert old[tid]['version']=='1.0.7' and old[tid]['sha256']=='a6c089685c049314e5411a6c53ec0b4a3de36bb8d3f2fb3a4ecf0f7cdf938c91'
@@ -531,7 +584,7 @@ jobs:
           PY
           test "$(find dist -maxdepth 1 -type f -name '*.zip' | wc -l)" -ge 1
       - name: Create draft, verify uploaded assets, publish latest
-        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true' || steps.party.outputs.changed == 'true' || steps.tracker.outputs.changed == 'true' || steps.navigator.outputs.changed == 'true'
+        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true' || steps.party.outputs.changed == 'true' || steps.tracker.outputs.changed == 'true' || steps.navigator.outputs.changed == 'true' || steps.farm.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
@@ -560,13 +613,16 @@ jobs:
           fit="$(python -c 'import json;print(next(a["archive"] for a in json.load(open("dist/catalog.json"))["apps"] if a["id"]=="forever-instance-tracker"))')"
           gh release download "$tag" --repo "$GH_REPO" --pattern "$fit" --dir verify
           cmp "dist/$fit" "verify/$fit"
+          farm="$(python -c 'import json;print(next(a["archive"] for a in json.load(open("dist/catalog.json"))["apps"] if a["id"]=="forever-farm-ledger"))')"
+          gh release download "$tag" --repo "$GH_REPO" --pattern "$farm" --dir verify
+          cmp "dist/$farm" "verify/$farm"
           gh release edit "$tag" --repo "$GH_REPO" --draft=false --latest
           curl --fail --location --retry 3 --retry-delay 2 --max-time 120 \
             "https://github.com/$GH_REPO/releases/latest/download/catalog.json" \
             -o verify/catalog_public.json
           cmp dist/catalog.json verify/catalog_public.json
       - name: Record new baseline for subsequent versions
-        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true' || steps.party.outputs.changed == 'true' || steps.tracker.outputs.changed == 'true' || steps.navigator.outputs.changed == 'true'
+        if: steps.bis.outputs.changed == 'true' || steps.smart.outputs.changed == 'true' || steps.party.outputs.changed == 'true' || steps.tracker.outputs.changed == 'true' || steps.navigator.outputs.changed == 'true' || steps.farm.outputs.changed == 'true'
         run: |
           set -euo pipefail
           cp dist/catalog.json catalog.json
