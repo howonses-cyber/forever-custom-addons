@@ -29,6 +29,7 @@ on:
       - 'scripts/instance_tracker_v191.b64'
       - 'scripts/instance_tracker_v192.b64'
       - 'scripts/instance_tracker_v193.b64'
+      - 'scripts/instance_tracker_v194.b64'
       - 'scripts/farm_ledger_v100.b64'
       - 'scripts/farm_ledger_v110.b64'
       - 'scripts/trade_finder_v100.b64'
@@ -274,30 +275,30 @@ jobs:
               with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=true\n')
           PY
 
-      - name: Verify Forever Instance Tracker V1.9.3
+      - name: Verify Forever Instance Tracker V1.9.4
         id: tracker
         run: |
           set -euo pipefail
           python - <<'PY'
           import base64, hashlib, json, os, pathlib, tempfile, zipfile
           from lupa import lua51, luajit21
-          name='ForeverInstanceTracker_Forever_v1.9.3_LastBossClock.zip'
-          expected='47907299dbdaa8b9c538610df4b39a6dc11c5c0997ec97c20045088c7b3d010c'
+          name='ForeverInstanceTracker_Forever_v1.9.4_CleanStatus.zip'
+          expected='9ae2a10638363d04e4611971ca96e2fa66cbc937fb86ed2fde4d5b81c4c256da'
           old=json.load(open('catalog.json'))['apps']
           previous=next(a for a in old if a['id']=='forever-instance-tracker')
           assert previous['folders']==['ForeverInstanceTracker']
           p=pathlib.Path('addons')/name
-          if previous['version']=='1.9.3':
+          if previous['version']=='1.9.4':
               assert previous['sha256']==expected and previous['archive']==name
               assert hashlib.sha256(p.read_bytes()).hexdigest()==expected
               with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=false\n')
           else:
-              assert previous['version']=='1.9.2' and previous['sha256']=='07c8da45a435411b5fe31efb5c867c50be085e5b873bce5b4a111dbad66b9ad2'
-              assert previous['archive']=='ForeverInstanceTracker_Forever_v1.9.2_ClockEvidence.zip'
+              assert previous['version']=='1.9.3' and previous['sha256']=='47907299dbdaa8b9c538610df4b39a6dc11c5c0997ec97c20045088c7b3d010c'
+              assert previous['archive']=='ForeverInstanceTracker_Forever_v1.9.3_LastBossClock.zip'
               src=pathlib.Path('addons')/previous['archive']
               assert hashlib.sha256(src.read_bytes()).hexdigest()==previous['sha256']
-              b=base64.b64decode(pathlib.Path('scripts/instance_tracker_v193.b64').read_text().replace('\n',''),validate=True)
-              assert len(b)==103422 and hashlib.sha256(b).hexdigest()==expected
+              b=base64.b64decode(pathlib.Path('scripts/instance_tracker_v194.b64').read_text().replace('\n',''),validate=True)
+              assert len(b)==103929 and hashlib.sha256(b).hexdigest()==expected
               if p.exists(): assert p.read_bytes()==b
               else: p.write_bytes(b)
               with tempfile.TemporaryDirectory() as td:
@@ -305,7 +306,7 @@ jobs:
                       assert z.testzip() is None
                       assert len(z.namelist())==18 and len(set(z.namelist()))==18
                       assert all(n.startswith('ForeverInstanceTracker/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
-                      assert '## Version: 1.9.3' in z.read('ForeverInstanceTracker/ForeverInstanceTracker.toc').decode().splitlines()
+                      assert '## Version: 1.9.4' in z.read('ForeverInstanceTracker/ForeverInstanceTracker.toc').decode().splitlines()
                       z.extractall(td)
                   root=pathlib.Path(td)/'ForeverInstanceTracker'
                   for engine in (lua51,luajit21):
@@ -629,10 +630,10 @@ jobs:
           elif tracker:
               tid='forever-instance-tracker'
               assert tid in old and set(new)==set(old)
-              assert old[tid]['version']=='1.9.2' and old[tid]['sha256']=='07c8da45a435411b5fe31efb5c867c50be085e5b873bce5b4a111dbad66b9ad2'
+              assert old[tid]['version']=='1.9.3' and old[tid]['sha256']=='47907299dbdaa8b9c538610df4b39a6dc11c5c0997ec97c20045088c7b3d010c'
               a=new[tid]
-              assert a['version']=='1.9.3' and a['folders']==old[tid]['folders']==['ForeverInstanceTracker'] and a['sha256']=='47907299dbdaa8b9c538610df4b39a6dc11c5c0997ec97c20045088c7b3d010c'
-              assert a['archive']=='ForeverInstanceTracker_Forever_v1.9.3_LastBossClock.zip'
+              assert a['version']=='1.9.4' and a['folders']==old[tid]['folders']==['ForeverInstanceTracker'] and a['sha256']=='9ae2a10638363d04e4611971ca96e2fa66cbc937fb86ed2fde4d5b81c4c256da'
+              assert a['archive']=='ForeverInstanceTracker_Forever_v1.9.4_CleanStatus.zip'
           elif party:
               assert set(new)==set(old)
               assert 'forever-party-finder' in old and old['forever-party-finder']['version']=='1.0.12' and old['forever-party-finder']['sha256']=='bee98446080bafd71d3b18d073e597f59741e0dd8ecfac96bb494f1866196e01' and old['forever-party-finder']['archive']=='ForeverPartyFinder_Forever_v1.0.12_AutoRecruit.zip'
