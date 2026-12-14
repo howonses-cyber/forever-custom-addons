@@ -141,6 +141,33 @@ def load_package(folder,engine,with_facts=True):
     # Convert numeric map keys to strings only for canonical JSON fingerprint.
     return rows,to_py(B.rankedMeta),to_py(B.acquisitionFacts) if with_facts else {},to_py(B.acquisitionStats) if with_facts else {}
 
+def expanded_guides(folder,engine):
+    L=engine.LuaRuntime(unpack_returned_tuples=True);B=L.table()
+    load=L.eval('function(p,b) return assert(loadfile(p))("ForeverBiSAudit",b) end')
+    for n in ('RankedData.lua','RankScores.lua','WowheadGuideData.lua'):
+        if (folder/n).exists():load(str(folder/n),B)
+    return [to_py(B.catalog[i]) for i in range(1,len(B.catalog)+1) if B.catalog[i]['mode']=='guide'],to_py(B.rankedMeta)
+
+def refresh_guide_metadata(folder):
+    p=folder/'WowheadGuideData.lua'
+    if not p.exists():return
+    source=p.read_text('utf-8')
+    marker='-- Combined reference and guide identity coverage (computed at load)'
+    if marker in source:return
+    replacement=marker+'''
+do
+ local ids={}
+ for _,r in ipairs(B.catalog) do
+  if r.nameKind=='verified' then ids[r.itemId]=true end
+ end
+ local n=0
+ for _ in pairs(ids) do n=n+1 end
+ B.rankedMeta.verifiedKoreanIds=n
+end'''
+    result,count=re.subn(r'(?m)^B\.rankedMeta\.verifiedKoreanIds=\d+$',lambda _:replacement,source)
+    assert_ok(count==1,'extended guide metadata schema changed; preserve current release')
+    p.write_text(result,'utf-8')
+
 def read_zip(root,entry,prefix):
     name=entry['archive'];assert_ok(re.fullmatch(r'[A-Za-z0-9_.-]+\.zip',name),'unsafe archive name')
     f=root/'addons'/name;raw=f.read_bytes();assert_ok(sha(raw)==entry['sha256'],'published baseline hash mismatch: '+name)
@@ -233,6 +260,9 @@ def build(root):
         work=Path(tmp);folder=work/'ForeverBiSAudit';folder.mkdir();q=work/'qguide';q.mkdir();norg=work/'norg';norg.mkdir()
         for p,b in data.items():dst=folder/p;dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(b)
         old,oldmeta,oldfacts,oldstats=load_package(folder,lua51)
+        old_full_guides,old_full_meta=expanded_guides(folder,lua51)
+        protected_names=('WowfData.lua','RaidData.lua','RaidRuntime.lua','AcquisitionSupplement.lua','FarmTracker.lua','UI.lua','RankedRuntime.lua')
+        protected={n:sha((folder/n).read_bytes()) for n in protected_names if (folder/n).exists()}
         # Run collection in empty scratch space; no stale-profile merge can enter publication.
         subprocess.run([sys.executable,str(root/'scripts/bis_ranked_snapshot.py'),'--out',str(work/'snapshot.json'),'--report',str(work/'report.json')],cwd=work,check=True,timeout=480)
         doc=json.loads((work/'snapshot.json').read_text('utf-8'));report=json.loads((work/'report.json').read_text('utf-8'))
@@ -240,7 +270,7 @@ def build(root):
         assert_ok({profile(r) for r in rows if r['mode']=='reference'}==PROFILES,'merged profiles incomplete')
         for p in held:
             assert_ok([r for r in rows if r['mode']=='reference' and profile(r)==p]==sorted([r for r in old if r['mode']=='reference' and profile(r)==p],key=rankkey),'held profile changed: '+p)
-        old_guides=[r for r in old if r.get('mode')=='guide'];assert_ok([r for r in rows if r['mode']=='guide']==old_guides and len(old_guides)==125,'curated guide rows changed')
+        old_guides=[r for r in old if r.get('mode')=='guide'];assert_ok([r for r in rows if r['mode']=='guide']==old_guides and len(old_guides)==oldmeta['guideRows'],'curated guide rows changed')
         meta=write_rank_data(folder,rows,oldmeta,version,checked,held)
         for p in ('KoreanGameData.lua','KoreanPlaces.lua','SourceFactsData.lua'):(q/p).write_bytes(qd[p])
         commit,blobs=norg_fetch(norg)
@@ -259,7 +289,7 @@ def build(root):
         assert_ok(len(lost)<=max(3,int(len(known)*.03)),f'acquisition paths lost for {len(lost)} retained IDs; review required')
         oldfinger=semantic(old,oldfacts);newfinger=semantic(new,newfacts)
         # A timestamp or upstream commit change alone must not cause a release.
-        if oldfinger==newfinger and set(oldmeta.get('heldProfiles') or {})==set(held) and (folder/'Docs/LiveDataSync.json').exists():
+        if oldfinger==newfinger and set(oldmeta.get('heldProfiles') or {})==set(held) and (folder/'Docs/LiveDataSync.json').exists() and (not (folder/'WowheadGuideData.lua').exists() or '-- Combined reference and guide identity coverage (computed at load)' in (folder/'WowheadGuideData.lua').read_text('utf-8')):
             print('NO_CHANGE',entry['version'],newfinger,flush=True);return None
         # Check the exact same input would not cause a second update.
         assert_ok(merge_rows(incoming,new,held)==new,'rank refresh is not idempotent')
@@ -272,22 +302,23 @@ def build(root):
             assert_ok((folder/'tests/test_wowf.lua').exists() and 'SelectRankSource' in (folder/'UI.lua').read_text('utf-8'),'WOWF source UI/test missing')
         else:
             apply_ui(folder)
-        # Original exact historical test count is replaced by dynamic metadata, never by a skipped test.
-        p=folder/'tests/test_v090.lua';s=p.read_text('utf-8');orig="pc==28 and rc==4283 and gc==125 and lc>=852";revised="pc==28 and rc==b.rankedMeta.rows and gc==125 and lc==b.rankedMeta.verifiedKoreanIds"
-        if orig in s:s=s.replace(orig,revised,1)
-        assert_ok(revised in s,'production test guard changed');p.write_text(s,'utf-8')
+        refresh_guide_metadata(folder)
+        full_guides,full_meta=expanded_guides(folder,lua51)
+        assert_ok(full_guides==old_full_guides,'expanded Wowhead guide records changed')
+        assert_ok(full_meta['guideRows']==len(full_guides)==old_full_meta['guideRows'],'expanded guide coverage changed')
+        assert_ok(full_meta.get('guideCoverage')==old_full_meta.get('guideCoverage'),'guide coverage metadata changed')
+        for name,digest in protected.items():
+            assert_ok(sha((folder/name).read_bytes())==digest,'unrelated source/runtime changed: '+name)
+        guard=(folder/'tests/test_v090.lua').read_text('utf-8')
+        assert_ok('rc==b.rankedMeta.rows' in guard and 'lc==b.rankedMeta.verifiedKoreanIds' in guard,'production coverage assertion absent')
         for n in ('LICENSE','NOTICE.md'):(folder/'Docs'/('NorgannonDB_'+n+'.txt')).write_bytes((norg/n).read_bytes())
-        evidence={'schema':1,'version':version,'checkedUtc':dt.datetime.now(dt.timezone.utc).isoformat(),'referenceSource':'https://foreverwow.gg/','referenceRows':meta['rows'],'profiles':28,'freshProfiles':28-len(held),'heldProfiles':held,'reviewedGuideRows':125,'reviewedGuidePolicy':'unchanged curated guide/setup; source dates remain on rows','sourceSnapshotSha256':sha((work/'snapshot.json').read_bytes()),'sourceReport':report,'norgannonCommit':commit,'norgannonBlobs':blobs,'questGuideSha256':apps['forever-dungeon-quest-guide']['sha256'],'acquisition':stats,'lostPriorPaths':lost,'fingerprint':newfinger,'baselineVersion':entry['version'],'limitations':['Source ranks are single-site reference ranks, not measured DPS.','Community DB relationships may include Classic fallback; server availability is not guaranteed.','Manual Wowhead guide tiers are not overwritten by reference rankings.']}
+        evidence={'schema':1,'version':version,'checkedUtc':dt.datetime.now(dt.timezone.utc).isoformat(),'referenceSource':'https://foreverwow.gg/','referenceRows':meta['rows'],'profiles':28,'freshProfiles':28-len(held),'heldProfiles':held,'reviewedGuideRows':len(full_guides),'reviewedGuidePolicy':'unchanged curated guide/setup; source dates remain on rows','sourceSnapshotSha256':sha((work/'snapshot.json').read_bytes()),'sourceReport':report,'norgannonCommit':commit,'norgannonBlobs':blobs,'questGuideSha256':apps['forever-dungeon-quest-guide']['sha256'],'acquisition':stats,'lostPriorPaths':lost,'fingerprint':newfinger,'baselineVersion':entry['version'],'limitations':['Source ranks are single-site reference ranks, not measured DPS.','Community DB relationships may include Classic fallback; server availability is not guaranteed.','Manual Wowhead guide tiers are not overwritten by reference rankings.']}
         (folder/'Docs/LiveDataSync.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2,sort_keys=True)+'\n','utf-8')
         (folder/'Docs/README_LIVE_SYNC_KO.txt').write_text('관리툴 새로고침: 서버에서 검증·배포된 최신 외부 순위와 획득 자료를 확인합니다. GitHub의 주기적 수집이 실패하면 기존 버전을 유지합니다. /비스의 아이템 재조회는 게임 정보만 확인합니다. 와우헤드 전문 가이드의 수동 검증 순위는 별도로 유지하며 ForeverWoW.gg 부위별 순위와 혼합하지 않습니다. 원천 구조 변화로 보류된 특성은 기존 순위와 원래 날짜를 유지합니다.\n','utf-8')
         toc=(folder/'ForeverBiSAudit.toc').read_text('utf-8')
         for eng in (lua51,luajit21):
-            test_names=('test_ranked.lua','test_v090.lua','test_v0100.lua')
-            if (folder/'WowfData.lua').exists():test_names+=('test_wowf.lua',)
-            if (folder/'tests/test_reliability.lua').exists():test_names+=('test_reliability.lua',)
-            if (folder/'tests/test_farm_tracker.lua').exists():test_names+=('test_farm_tracker.lua',)
-            if (folder/'tests/test_acquisition_wings.lua').exists():test_names+=('test_acquisition_wings.lua',)
-            if (folder/'tests/test_raid.lua').exists():test_names+=('test_raid.lua',)
+            test_names=tuple(p.name for p in sorted((folder/'tests').glob('test_*.lua')))
+            assert_ok({'test_ranked.lua','test_v090.lua','test_v0100.lua','test_wowhead_coverage.lua','test_raid.lua'}<=set(test_names),'current regression suites missing')
             for test in test_names:
                 R=eng.LuaRuntime(unpack_returned_tuples=True);R.globals().ADDON_ROOT=str(folder)+'/'
                 loader=R.eval('function(s) return assert(loadstring(s)) end')
@@ -296,6 +327,8 @@ def build(root):
                 R.execute(f"dofile(ADDON_ROOT..'tests/{test}')")
             rr,mm,ff,ss=load_package(folder,eng)
             assert_ok(rr==new and ss==stats,'cross-runtime production data mismatch')
+            gg,mm=expanded_guides(folder,eng)
+            assert_ok(gg==full_guides and mm==full_meta,'cross-runtime expanded guide data mismatch')
             print('PASS',eng.__name__,'all existing suites, curated guides, production data',flush=True)
         dest=root/'addons'/f'ForeverBiSAudit_Forever_v{version}_LiveDataSync.zip'
         assert_ok(not dest.exists(),'candidate exists')
@@ -305,7 +338,7 @@ def build(root):
                     info=zipfile.ZipInfo(PREFIX+p.relative_to(folder).as_posix(),(2026,12,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.create_system=3;info.external_attr=0o100644<<16;z.writestr(info,p.read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
         with zipfile.ZipFile(dest) as z:assert_ok(z.testzip() is None,'ZIP CRC')
         base.unlink() # only candidate working tree; prior Release remains untouched
-        state={'archive':dest.name,'sha256':sha(dest.read_bytes()),'version':version,'oldVersion':entry['version'],'oldSha256':entry['sha256'],'fingerprint':newfinger,'coverage':stats,'referenceRows':meta['rows'],'profiles':28,'freshProfiles':28-len(held),'heldProfiles':held,'guideRows':125}
+        state={'archive':dest.name,'sha256':sha(dest.read_bytes()),'version':version,'oldVersion':entry['version'],'oldSha256':entry['sha256'],'fingerprint':newfinger,'coverage':stats,'referenceRows':meta['rows'],'profiles':28,'freshProfiles':28-len(held),'heldProfiles':held,'guideRows':len(full_guides)}
         (root/'bis-sync/live_candidate.json').write_text(json.dumps(state,ensure_ascii=False,indent=2)+'\n','utf-8')
         print('CANDIDATE',json.dumps(state,ensure_ascii=False,sort_keys=True),flush=True)
         return state
