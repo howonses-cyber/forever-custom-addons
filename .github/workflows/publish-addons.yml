@@ -11,6 +11,7 @@ on:
       - 'scripts/party_finder_v110.b64'
       - 'scripts/party_finder_v111.b64'
       - 'scripts/party_finder_v112.b64'
+      - 'scripts/party_finder_v113.b64'
       - 'scripts/instance_tracker_v100.b64'
       - 'scripts/instance_tracker_v101.b64'
       - 'scripts/instance_tracker_v102.b64'
@@ -29,6 +30,7 @@ on:
       - 'scripts/farm_ledger_v100.b64'
       - 'scripts/farm_ledger_v110.b64'
       - 'scripts/trade_finder_v100.b64'
+      - 'scripts/trade_finder_v101.b64'
       - 'scripts/smart_interact_v120.b64'
       - 'scripts/dungeon_navigator_v112.b64'
       - 'scripts/build_quest_phase3.py'
@@ -178,7 +180,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Verify Forever Party Finder V1.0.12 on Lua 5.1 and LuaJIT
+      - name: Verify Forever Party Finder V1.0.13 on Lua 5.1 and LuaJIT
         id: party
         run: |
           set -euo pipefail
@@ -187,25 +189,25 @@ jobs:
           from lupa import lua51, luajit21
           old = next(a for a in json.load(open('catalog.json'))['apps'] if a['id']=='forever-party-finder')
           assert old['folders']==['ForeverPartyFinder']
-          p=pathlib.Path('addons/ForeverPartyFinder_Forever_v1.0.12_AutoRecruit.zip')
-          previous=pathlib.Path('addons/ForeverPartyFinder_Forever_v1.0.11_RecruitmentManager.zip')
-          change=old['version']=='1.0.11'
+          p=pathlib.Path('addons/ForeverPartyFinder_Forever_v1.0.13_StableReading.zip')
+          previous=pathlib.Path('addons/ForeverPartyFinder_Forever_v1.0.12_AutoRecruit.zip')
+          change=old['version']=='1.0.12'
           if change:
-              assert old['archive']=='ForeverPartyFinder_Forever_v1.0.11_RecruitmentManager.zip' and old['sha256']=='c1a6639305da17832ec786bfd7c795f8d99d7914e5dfece59777117f93f1c3ba'
+              assert old['archive']=='ForeverPartyFinder_Forever_v1.0.12_AutoRecruit.zip' and old['sha256']=='bee98446080bafd71d3b18d073e597f59741e0dd8ecfac96bb494f1866196e01'
               assert hashlib.sha256(previous.read_bytes()).hexdigest()==old['sha256']
-              blob=base64.b64decode(pathlib.Path('scripts/party_finder_v112.b64').read_text().strip(),validate=True)
-              assert len(blob)==69871 and hashlib.sha256(blob).hexdigest()=='bee98446080bafd71d3b18d073e597f59741e0dd8ecfac96bb494f1866196e01'
+              blob=base64.b64decode(pathlib.Path('scripts/party_finder_v113.b64').read_text().strip(),validate=True)
+              assert len(blob)==71912 and hashlib.sha256(blob).hexdigest()=='65bc0b8510a07ad854a86302c54262ceb294e8cef5b523de6c70d0d657f5a471'
               if p.exists(): assert p.read_bytes()==blob
               else: p.write_bytes(blob)
           else:
-              assert old['version']=='1.0.12' and old['archive']==p.name and old['sha256']=='bee98446080bafd71d3b18d073e597f59741e0dd8ecfac96bb494f1866196e01'
-          assert hashlib.sha256(p.read_bytes()).hexdigest()=='bee98446080bafd71d3b18d073e597f59741e0dd8ecfac96bb494f1866196e01'
+              assert old['version']=='1.0.13' and old['archive']==p.name and old['sha256']=='65bc0b8510a07ad854a86302c54262ceb294e8cef5b523de6c70d0d657f5a471'
+          assert hashlib.sha256(p.read_bytes()).hexdigest()=='65bc0b8510a07ad854a86302c54262ceb294e8cef5b523de6c70d0d657f5a471'
           with tempfile.TemporaryDirectory() as td:
               with zipfile.ZipFile(p) as z:
                   names=z.namelist()
                   assert z.testzip() is None and len(names)==len(set(names))==7
                   assert all(n.startswith('ForeverPartyFinder/') and '..' not in pathlib.PurePosixPath(n).parts and '\\' not in n for n in names)
-                  assert '## Version: 1.0.12' in z.read('ForeverPartyFinder/ForeverPartyFinder.toc').decode().splitlines()
+                  assert '## Version: 1.0.13' in z.read('ForeverPartyFinder/ForeverPartyFinder.toc').decode().splitlines()
                   if change:
                       with zipfile.ZipFile(previous) as prior:
                           for n in ('Catalog.lua','Native.lua'):
@@ -217,7 +219,7 @@ jobs:
                   for f in root.rglob('*.lua'): L.eval('function(p) assert(loadfile(p)) end')(str(f))
                   L.globals().arg=L.table_from([str(root)])
                   L.execute("dofile(arg[1] .. '/tests/test.lua')")
-                  print('PASS Party Finder 1.0.12',engine.__name__)
+                  print('PASS Party Finder 1.0.13',engine.__name__)
           if change: previous.unlink()
           with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed='+('true' if change else 'false')+'\n')
           PY
@@ -412,33 +414,36 @@ jobs:
               with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=true\n')
           PY
 
-      - name: Verify Forever Trade Finder V1.0.0
+      - name: Verify Forever Trade Finder V1.0.1
         id: trade
         run: |
           set -euo pipefail
           python - <<'PY'
           import base64, hashlib, json, os, pathlib, tempfile, zipfile
           from lupa import lua51, luajit21
-          name='ForeverTradeFinder_Forever_v1.0.0.zip'
-          expected='19e2dd6be0e6ca39006b3649dff9c41fa7739e497cbe4e436a12547c7f4c6403'
+          name='ForeverTradeFinder_Forever_v1.0.1_StableReading.zip'
+          expected='3a4645927c627a570c484cd796fc06fefc48dd1f817c0782d248c7b152b99a2e'
           old=json.load(open('catalog.json'))['apps']
           previous=next((a for a in old if a['id']=='forever-trade-finder'),None)
           p=pathlib.Path('addons')/name
-          if previous:
-              assert previous['version']=='1.0.0' and previous['sha256']==expected and previous['archive']==name
+          assert previous is not None and previous['folders']==['ForeverTradeFinder']
+          if previous['version']=='1.0.1':
+              assert previous['version']=='1.0.1' and previous['sha256']==expected and previous['archive']==name
               assert hashlib.sha256(p.read_bytes()).hexdigest()==expected
               with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=false\n')
           else:
-              assert not any('forevertradefinder' in [x.lower() for x in a['folders']] for a in old)
-              b=base64.b64decode(pathlib.Path('scripts/trade_finder_v100.b64').read_text().replace('\n',''),validate=True)
-              assert len(b)==21151 and hashlib.sha256(b).hexdigest()==expected
+              assert previous['version']=='1.0.0' and previous['sha256']=='19e2dd6be0e6ca39006b3649dff9c41fa7739e497cbe4e436a12547c7f4c6403' and previous['archive']=='ForeverTradeFinder_Forever_v1.0.0.zip'
+              src=pathlib.Path('addons')/previous['archive']
+              assert hashlib.sha256(src.read_bytes()).hexdigest()==previous['sha256']
+              b=base64.b64decode(pathlib.Path('scripts/trade_finder_v101.b64').read_text().replace('\n',''),validate=True)
+              assert len(b)==22333 and hashlib.sha256(b).hexdigest()==expected
               if p.exists(): assert p.read_bytes()==b
               else: p.write_bytes(b)
               with tempfile.TemporaryDirectory() as td:
                   with zipfile.ZipFile(p) as z:
                       assert z.testzip() is None and len(z.namelist())==6 and len(set(z.namelist()))==6
                       assert all(n.startswith('ForeverTradeFinder/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
-                      assert '## Version: 1.0.0' in z.read('ForeverTradeFinder/ForeverTradeFinder.toc').decode().splitlines()
+                      assert '## Version: 1.0.1' in z.read('ForeverTradeFinder/ForeverTradeFinder.toc').decode().splitlines()
                       z.extractall(td)
                   root=pathlib.Path(td)/'ForeverTradeFinder'
                   for engine in (lua51,luajit21):
@@ -450,6 +455,7 @@ jobs:
                           R=engine.LuaRuntime(unpack_returned_tuples=True)
                           R.globals().ADDON_ROOT=str(root)+'/'
                           R.execute("dofile(ADDON_ROOT..'tests/"+f.name+"')")
+              src.unlink()
               with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=true\n')
           PY
 
@@ -578,15 +584,23 @@ jobs:
           navigator = os.environ.get('NAVIGATOR_CHANGED') == 'true'
           farm = os.environ.get('FARM_CHANGED') == 'true'
           trade = os.environ.get('TRADE_CHANGED') == 'true'
-          assert sum((smart,bis,party,tracker,navigator,farm,trade)) == 1 or (smart and tracker and not (bis or party or navigator or farm or trade)), 'only reviewed changes expected'
+          assert sum((smart,bis,party,tracker,navigator,farm,trade)) == 1 or (smart and tracker and not (bis or party or navigator or farm or trade)) or (party and trade and not (smart or tracker or bis or navigator or farm)), 'only reviewed changes expected'
           target = 'forever-bi-saudit'
           smart_id = 'forever-smart-interact'
           party_id = 'forever-party-finder'
-          if trade:
-              tid='forever-trade-finder'
-              assert tid not in old and set(new)==set(old)|{tid}
-              a=new[tid]
-              assert a['version']=='1.0.0' and a['folders']==['ForeverTradeFinder'] and a['sha256']=='19e2dd6be0e6ca39006b3649dff9c41fa7739e497cbe4e436a12547c7f4c6403'
+          if party and trade:
+              assert set(new)==set(old)
+              assert 'forever-party-finder' in old and old['forever-party-finder']['version']=='1.0.12' and old['forever-party-finder']['sha256']=='bee98446080bafd71d3b18d073e597f59741e0dd8ecfac96bb494f1866196e01' and old['forever-party-finder']['archive']=='ForeverPartyFinder_Forever_v1.0.12_AutoRecruit.zip'
+              a=new['forever-party-finder']
+              assert a['version']=='1.0.13' and a['folders']==old['forever-party-finder']['folders']==['ForeverPartyFinder'] and a['sha256']=='65bc0b8510a07ad854a86302c54262ceb294e8cef5b523de6c70d0d657f5a471' and a['archive']=='ForeverPartyFinder_Forever_v1.0.13_StableReading.zip'
+              assert 'forever-trade-finder' in old and old['forever-trade-finder']['version']=='1.0.0' and old['forever-trade-finder']['sha256']=='19e2dd6be0e6ca39006b3649dff9c41fa7739e497cbe4e436a12547c7f4c6403' and old['forever-trade-finder']['archive']=='ForeverTradeFinder_Forever_v1.0.0.zip'
+              a=new['forever-trade-finder']
+              assert a['version']=='1.0.1' and a['folders']==old['forever-trade-finder']['folders']==['ForeverTradeFinder'] and a['sha256']=='3a4645927c627a570c484cd796fc06fefc48dd1f817c0782d248c7b152b99a2e' and a['archive']=='ForeverTradeFinder_Forever_v1.0.1_StableReading.zip'
+          elif trade:
+              assert set(new)==set(old)
+              assert 'forever-trade-finder' in old and old['forever-trade-finder']['version']=='1.0.0' and old['forever-trade-finder']['sha256']=='19e2dd6be0e6ca39006b3649dff9c41fa7739e497cbe4e436a12547c7f4c6403' and old['forever-trade-finder']['archive']=='ForeverTradeFinder_Forever_v1.0.0.zip'
+              a=new['forever-trade-finder']
+              assert a['version']=='1.0.1' and a['folders']==old['forever-trade-finder']['folders']==['ForeverTradeFinder'] and a['sha256']=='3a4645927c627a570c484cd796fc06fefc48dd1f817c0782d248c7b152b99a2e' and a['archive']=='ForeverTradeFinder_Forever_v1.0.1_StableReading.zip'
           elif farm:
               fid='forever-farm-ledger'
               assert fid in old and set(new)==set(old)
@@ -616,11 +630,10 @@ jobs:
               assert a['version']=='1.9.1' and a['folders']==old[tid]['folders']==['ForeverInstanceTracker'] and a['sha256']=='99574d46b9cf29532de691cf960d72fae182b4038e06c9e7d74a856ac04cedac'
               assert a['archive']=='ForeverInstanceTracker_Forever_v1.9.1_FirstRoundRepair.zip'
           elif party:
-              assert set(new) == set(old), 'unexpected addon set change'
-              assert old[party_id]['version']=='1.0.11' and old[party_id]['sha256']=='c1a6639305da17832ec786bfd7c795f8d99d7914e5dfece59777117f93f1c3ba'
-              a=new[party_id]
-              assert a['version']=='1.0.12' and a['folders']==old[party_id]['folders']==['ForeverPartyFinder']
-              assert a['sha256']=='bee98446080bafd71d3b18d073e597f59741e0dd8ecfac96bb494f1866196e01' and a['archive']=='ForeverPartyFinder_Forever_v1.0.12_AutoRecruit.zip'
+              assert set(new)==set(old)
+              assert 'forever-party-finder' in old and old['forever-party-finder']['version']=='1.0.12' and old['forever-party-finder']['sha256']=='bee98446080bafd71d3b18d073e597f59741e0dd8ecfac96bb494f1866196e01' and old['forever-party-finder']['archive']=='ForeverPartyFinder_Forever_v1.0.12_AutoRecruit.zip'
+              a=new['forever-party-finder']
+              assert a['version']=='1.0.13' and a['folders']==old['forever-party-finder']['folders']==['ForeverPartyFinder'] and a['sha256']=='65bc0b8510a07ad854a86302c54262ceb294e8cef5b523de6c70d0d657f5a471' and a['archive']=='ForeverPartyFinder_Forever_v1.0.13_StableReading.zip'
           elif smart:
               assert smart_id in old and old[smart_id]['version']=='1.1.9'
               assert set(new) == set(old), 'unexpected addon set change'
@@ -634,7 +647,7 @@ jobs:
               assert new[target]['folders'] == old[target]['folders'] == ['ForeverBiSAudit']
               assert new[target]['sha256'] == candidate['sha256'] and new[target]['archive'] == candidate['archive']
           for k in old:
-              if not ((bis and k == target) or (smart and k == smart_id) or (party and k == party_id) or (tracker and k == 'forever-instance-tracker') or (navigator and k == 'forever-dungeon-navigator') or (farm and k == 'forever-farm-ledger')):
+              if not ((bis and k == target) or (smart and k == smart_id) or (party and k == party_id) or (tracker and k == 'forever-instance-tracker') or (navigator and k == 'forever-dungeon-navigator') or (farm and k == 'forever-farm-ledger') or (trade and k == 'forever-trade-finder')):
                   for field in ('sha256','version','folders','archive'):
                       assert old[k][field] == new[k][field], f'unrelated addon changed: {k}/{field}'
           PY
