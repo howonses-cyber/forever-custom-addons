@@ -1,13 +1,114 @@
 {
-  "archive": "ForeverBiSAudit_Forever_v0.11.0_LiveDataSync.zip",
-  "version": "0.11.0",
-  "sha256": "0ba070e607454f09137c975767792bfca35874b39f0b044532b4c84390b2e86d",
-  "oldVersion": "0.10.11",
-  "oldSha256": "4ad6f1c8f643a2acd379489d660794d9399b5351aedda8e9af1d60d66d3541a6",
-  "raidItems": 153,
-  "raidDropCandidates": 146,
-  "raidLinkedRewards": 7,
+  "archive": "ForeverBiSAudit_Forever_v0.11.1_LiveDataSync.zip",
+  "sha256": "2ee5bf2027934df0056decd90a35222599ffbe319ab802f9e7cf5f8bff6165b5",
+  "version": "0.11.1",
+  "oldVersion": "0.11.0",
+  "oldSha256": "0ba070e607454f09137c975767792bfca35874b39f0b044532b4c84390b2e86d",
+  "fingerprint": "90303c7ec8701ea4ba7aa4bdead8ed26720d0c88bab2beb833e4684567d2fff6",
+  "coverage": {
+    "paths": 1038,
+    "koNames": 898,
+    "ids": 1163,
+    "identityMismatch": 48,
+    "rows": 4438,
+    "variants": 0,
+    "existingPaths": 0,
+    "unresolved": 69,
+    "rowsWithPaths": 3725,
+    "missing": 8,
+    "oldBlankResolved": 300,
+    "oldBlankRows": 532,
+    "coveredUnknownRows": 793,
+    "matched": 1107
+  },
+  "referenceRows": 4313,
   "profiles": 28,
-  "guideRows": 1370,
-  "coveragePolicy": "Raid loot candidate snapshot; only live Pawn Forever stat scores rank; pre-raid data unchanged."
+  "freshProfiles": 22,
+  "heldProfiles": {
+    "DRUID:feral-bear": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 150,
+      "sourceRows": 132,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [
+        "Ranged"
+      ],
+      "itemOverlap": 0.8533
+    },
+    "DRUID:feral-cat": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 150,
+      "sourceRows": 134,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [
+        "Ranged"
+      ],
+      "itemOverlap": 0.8533
+    },
+    "HUNTER:beast-mastery": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 160,
+      "sourceRows": 140,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [],
+      "itemOverlap": 0.7125
+    },
+    "HUNTER:marksmanship": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 160,
+      "sourceRows": 140,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [],
+      "itemOverlap": 0.675
+    },
+    "HUNTER:survival": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 160,
+      "sourceRows": 140,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [],
+      "itemOverlap": 0.7125
+    },
+    "SHAMAN:enhancement": {
+      "reasons": [
+        "slot-coverage"
+      ],
+      "previousRows": 150,
+      "sourceRows": 137,
+      "missingSlots": [
+        "MainHand",
+        "OffHand"
+      ],
+      "newSlots": [
+        "Ranged"
+      ],
+      "itemOverlap": 0.8533
+    }
+  },
+  "guideRows": 1370
 }
