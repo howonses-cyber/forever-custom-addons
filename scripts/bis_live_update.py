@@ -51,11 +51,13 @@ def validate_snapshot(doc,report,old,held=None,retained=None):
     Strict callers reject drift; publishing callers record isolated hold reasons.
     """
     rows=doc.get('rows',[]); coverage=doc.get('coverage',{}); rc=report.get('coverage',{})
-    assert_ok(doc.get('schema')==2 and coverage.get('freshProfiles')==28 and rc.get('profiles')==28,'incomplete live profiles; keep last good release')
+    partial=held is not None and retained is not None
     diagnostics=report.get('profiles',[])
-    assert_ok(len(diagnostics)==28 and {d.get('spec') for d in diagnostics}==PROFILES and all('error' not in d and d.get('rows',0)>=25 and d.get('slots',0)>=10 for d in diagnostics),'source profile failed or wrong page')
+    assert_ok(doc.get('schema')==2 and len(diagnostics)==28 and {d.get('spec') for d in diagnostics}==PROFILES,'invalid source manifest')
+    good={d['spec']:d for d in diagnostics if 'error' not in d and d.get('rows',0)>=25 and d.get('slots',0)>=10}
+    assert_ok(good and coverage.get('freshProfiles')==len(good)==rc.get('profiles') and (partial or len(good)==28),'incomplete live profiles; keep last good release')
     assert_ok(not report.get('database',{}).get('error') and report.get('database',{}).get('matched',0)>=len(rows)*.8,'item detail source failed or incomplete')
-    assert_ok(3500<=len(rows)<=5500,'unexpected total ranking row count')
+    assert_ok((25*len(good)<=len(rows)<=len(good)*len(SLOTS)*10) if partial else (3500<=len(rows)<=5500),'unexpected total ranking row count')
     keys=set(); seen=set(); groups={}; oldgroups={}
     for r in old:
         if r.get('mode')=='reference':oldgroups.setdefault(profile(r),[]).append(r)
@@ -77,7 +79,11 @@ def validate_snapshot(doc,report,old,held=None,retained=None):
         v=r.get('rankScore');assert_ok(v is None or type(v) in (int,float) and math.isfinite(v) and 0<=v<=100,'invalid display score')
         if 'requiredLevel' in r:assert_ok(type(r['requiredLevel']) is int and 1<=r['requiredLevel']<=60,'invalid item level')
         groups.setdefault(p,[]).append(r)
-    assert_ok(set(groups)==PROFILES and set(oldgroups)==PROFILES,'missing class/spec')
+    assert_ok(set(groups)==set(good) and set(oldgroups)==PROFILES,'missing class/spec or cached rows marked fresh')
+    if partial:
+        for p in sorted(PROFILES-set(good)):
+            held[p]={'reasons':['source-unavailable'],'previousRows':len(oldgroups[p]),'sourceRows':0}
+            print('PROFILE_HELD',p,json.dumps(held[p],sort_keys=True),flush=True)
     for p,rs in groups.items():
         prior=oldgroups[p];slots={r['slot'] for r in rs};oldslots={r['slot'] for r in prior}
         oldids={(r['slot'],r['itemId']) for r in prior};newids={(r['slot'],r['itemId']) for r in rs}
@@ -86,6 +92,13 @@ def validate_snapshot(doc,report,old,held=None,retained=None):
         if not (.80*len(prior)<=len(rs)<=1.35*len(prior)):reasons.append('row-count')
         if len(slots)<10 or not oldslots<=slots:reasons.append('slot-coverage')
         if overlap<.60:reasons.append('item-overlap')
+        if partial:
+            assert_ok(good[p]['rows']==len(rs) and good[p]['slots']==len(slots),'profile diagnostic mismatch: '+p)
+            missing=oldslots-slots
+            if missing:
+                retained[p]={slot:True for slot in sorted(missing)}
+                print('PROFILE_SLOT_REFRESH',p,json.dumps({'missingSlots':sorted(missing),'sourceRows':len(rs)},sort_keys=True),flush=True)
+            continue
         if reasons:
             info={'reasons':reasons,'previousRows':len(prior),'sourceRows':len(rs),'missingSlots':sorted(oldslots-slots),'newSlots':sorted(slots-oldslots),'itemOverlap':round(overlap,4)}
             if retained is not None and held is not None and reviewed_weapon_layout(p,slots,oldslots-slots,reasons,rs):
@@ -97,7 +110,7 @@ def validate_snapshot(doc,report,old,held=None,retained=None):
             print('PROFILE_HELD',p,json.dumps(info,sort_keys=True),flush=True)
     if held is not None:
         # Individual held profiles never enter new ranking data. Require a majority of intact profiles.
-        assert_ok(len(held)<=14,'too many profile changes; preserve whole published addon')
+        if not partial:assert_ok(len(held)<=14,'too many profile changes; preserve whole published addon')
         return sorted((r for r in rows if profile(r) not in held),key=rankkey)
     return sorted(rows,key=rankkey)
 
@@ -249,7 +262,7 @@ def patch_slot_freshness_ui(folder):
  return not not ((m.heldProfiles and m.heldProfiles[k]) or (slots and slots[row.slot]))
 end
 function B:RankLabel(r,mode)
- if self:RankIsRetained(r) then return r.rank and (r.rank..'위(이전)') or '이전 자료' end''',1)
+ if self:RankIsRetained(r) then return r.rank and (r.rank..'순위(이전)') or '이전 자료' end''',1)
         anchor=" return 'ForeverWoW.gg'\nend\nfunction B:RankIsRetained"
         assert_ok(source.count(anchor)==1,'source display schema changed')
         source=source.replace(anchor," return self:RankIsRetained(row) and 'ForeverWoW.gg · 이전 자료' or 'ForeverWoW.gg'\nend\nfunction B:RankIsRetained",1)
@@ -262,7 +275,7 @@ function B:RankLabel(r,mode)
         source=source.replace(anchor," "+marker+" and B.rankedMeta.retainedSlots[B.db.class..':'..B.db.spec]\n local state\n if B.db.rankSource=='raid'",1)
         anchor="else state=held and '갱신 보류 · 기존 자료 유지' or '기존 독립 순위' end"
         assert_ok(source.count(anchor)==1,'reference status schema changed')
-        source=source.replace(anchor,"else state=held and '갱신 보류 · 기존 자료 유지' or (retained and '최신 수집 · 미제공 부위 이전 자료' or '원천 순위 '..((B.rankedMeta and B.rankedMeta.checked) or '-')) end",1)
+        source=source.replace(anchor,"else state=held and '갱신 보류 · 기존 자료 유지' or (retained and '최신 수집 · 미수집 부위 이전 자료' or '원천 순위 '..((B.rankedMeta and B.rankedMeta.checked) or '-')) end",1)
         p.write_text(source,'utf-8')
     p=folder/'tests/test_slot_freshness.lua'
     p.write_text("""local B={}
@@ -270,7 +283,7 @@ assert(loadfile(ADDON_ROOT..'RankedRuntime.lua'))('ForeverBiSAudit',B)
 B.rankedMeta={heldProfiles={['MAGE:frost']=true},retainedSlots={['SHAMAN:enhancement']={MainHand=true,OffHand=true}}}
 local function r(c,s,k,m)return {class=c,spec=s,slot=k,mode=m or 'reference',rank=1}end
 local mh=r('SHAMAN','enhancement','MainHand')
-assert(B:RankIsRetained(mh) and B:RankLabel(mh)=='1위(이전)')
+assert(B:RankIsRetained(mh) and B:RankLabel(mh)=='1순위(이전)')
 assert(B:RankSite(mh):find('이전 자료',1,true))
 local two=r('SHAMAN','enhancement','TwoHand')
 assert(not B:RankIsRetained(two) and B:RankLabel(two)=='1순위')
@@ -367,7 +380,7 @@ def build(root):
         assert_ok([r for r in new if r['mode']=='guide']==old_guides,'guide identity changed in serialization')
         assert_ok(stats['rows']==len(new) and stats['paths']>=oldstats.get('paths',0)*.90,'acquisition coverage regressed')
         # Compare old/new paths by exact item identity. Large regressions are unsafe.
-        retained={r['itemId'] for r in new}&{r['itemId'] for r in old};known=[i for i in retained if oldfacts.get(i,{}).get('kinds')]
+        retained_ids={r['itemId'] for r in new}&{r['itemId'] for r in old};known=[i for i in retained_ids if oldfacts.get(i,{}).get('kinds')]
         lost=[i for i in known if not newfacts.get(i,{}).get('kinds')]
         assert_ok(len(lost)<=max(3,int(len(known)*.03)),f'acquisition paths lost for {len(lost)} retained IDs; review required')
         oldfinger=semantic(old,oldfacts);newfinger=semantic(new,newfacts)
@@ -398,7 +411,7 @@ def build(root):
         for n in ('LICENSE','NOTICE.md'):(folder/'Docs'/('NorgannonDB_'+n+'.txt')).write_bytes((norg/n).read_bytes())
         evidence={'schema':1,'version':version,'checkedUtc':dt.datetime.now(dt.timezone.utc).isoformat(),'referenceSource':'https://foreverwow.gg/','referenceRows':meta['rows'],'profiles':28,'freshProfiles':28-len(held),'heldProfiles':held,'retainedSlots':retained,'currentReferenceRows':meta['currentReferenceRows'],'retainedReferenceRows':meta['retainedReferenceRows'],'reviewedGuideRows':len(full_guides),'reviewedGuidePolicy':'unchanged curated guide/setup; source dates remain on rows','sourceSnapshotSha256':sha((work/'snapshot.json').read_bytes()),'sourceReport':report,'norgannonCommit':commit,'norgannonBlobs':blobs,'questGuideSha256':apps['forever-dungeon-quest-guide']['sha256'],'acquisition':stats,'lostPriorPaths':lost,'fingerprint':newfinger,'baselineVersion':entry['version'],'limitations':['Source ranks are single-site reference ranks, not measured DPS.','Community DB relationships may include Classic fallback; server availability is not guaranteed.','Manual Wowhead guide tiers are not overwritten by reference rankings.']}
         (folder/'Docs/LiveDataSync.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2,sort_keys=True)+'\n','utf-8')
-        (folder/'Docs/README_LIVE_SYNC_KO.txt').write_text('관리툴 새로고침: 서버에서 검증·배포된 최신 외부 순위와 획득 자료를 확인합니다. GitHub의 주기적 수집이 실패하면 기존 버전을 유지합니다. /비스의 아이템 재조회는 게임 정보만 확인합니다. 와우헤드 전문 가이드의 수동 검증 순위는 별도로 유지하며 ForeverWoW.gg 부위별 순위와 혼합하지 않습니다. 원천 구조 변화로 보류된 특성 및 원천이 더 이상 제공하지 않는 무기 부위는 이전 순위 표시와 기존 날짜를 유지합니다. 정상 수집 부위만 최신 순위로 표시합니다.\n','utf-8')
+        (folder/'Docs/README_LIVE_SYNC_KO.txt').write_text('관리툴 새로고침: 서버에서 검증·배포된 최신 외부 순위와 획득 자료를 확인합니다. GitHub의 주기적 수집이 실패하면 기존 버전을 유지합니다. /비스의 아이템 재조회는 게임 정보만 확인합니다. 와우헤드 전문 가이드의 수동 검증 순위는 별도로 유지하며 ForeverWoW.gg 부위별 순위와 혼합하지 않습니다. 원천 구조 변화로 보류된 특성 및 현재 원천에서 수집되지 않은 부위는 이전 순위 표시와 기존 날짜를 유지합니다. 정상 수집 부위만 최신 순위로 표시합니다.\n','utf-8')
         toc=(folder/'ForeverBiSAudit.toc').read_text('utf-8')
         for eng in (lua51,luajit21):
             test_names=tuple(p.name for p in sorted((folder/'tests').glob('test_*.lua')))
