@@ -30,7 +30,23 @@ def clean(s,n=500):
     assert_ok(not any(ord(c)<32 and c not in '\n\t' for c in s) and '|' not in s,'unsafe source string')
     return s
 
-def validate_snapshot(doc,report,old,held=None):
+# The source now publishes two-hand rankings instead of separate one-hand
+# tables for these six reviewed profiles. Keep the older one-hand lists as
+# clearly dated reference material, never silently promote them to current.
+WEAPON_LAYOUT_PROFILES={'DRUID:feral-bear','DRUID:feral-cat','HUNTER:beast-mastery','HUNTER:marksmanship','HUNTER:survival','SHAMAN:enhancement'}
+CORE_SLOTS=set('Head Neck Shoulder Back Chest Wrist Hands Waist Legs Feet Finger Trinket TwoHand'.split())
+def reviewed_weapon_layout(p,slots,missing,reasons,rows):
+    if p not in WEAPON_LAYOUT_PROFILES or set(reasons)!= {'slot-coverage'}:return False
+    if not missing or not missing<= {'MainHand','OffHand'}:return False
+    required=CORE_SLOTS|({'Ranged'} if p.startswith('HUNTER:') else {'Relic'})
+    if not required<=slots:return False
+    # An actual populated two-hand table is required; do not infer it from IDs.
+    return sum(r['slot']=='TwoHand' for r in rows)>=5
+
+def retained_record(r,held=None,retained=None):
+    return r.get('mode')=='reference' and (profile(r) in (held or {}) or r['slot'] in (retained or {}).get(profile(r),{}))
+
+def validate_snapshot(doc,report,old,held=None,retained=None):
     """Validate every raw row. Preserve entire prior profile if its shape drifts.
     Strict callers reject drift; publishing callers record isolated hold reasons.
     """
@@ -72,6 +88,10 @@ def validate_snapshot(doc,report,old,held=None):
         if overlap<.60:reasons.append('item-overlap')
         if reasons:
             info={'reasons':reasons,'previousRows':len(prior),'sourceRows':len(rs),'missingSlots':sorted(oldslots-slots),'newSlots':sorted(slots-oldslots),'itemOverlap':round(overlap,4)}
+            if retained is not None and held is not None and reviewed_weapon_layout(p,slots,oldslots-slots,reasons,rs):
+                retained[p]={slot:True for slot in sorted(oldslots-slots)}
+                print('PROFILE_SLOT_REFRESH',p,json.dumps(info,sort_keys=True),flush=True)
+                continue
             if held is None:raise ValueError(f'profile coverage drift {p}; review required: {info}')
             held[p]=info
             print('PROFILE_HELD',p,json.dumps(info,sort_keys=True),flush=True)
@@ -81,7 +101,7 @@ def validate_snapshot(doc,report,old,held=None):
         return sorted((r for r in rows if profile(r) not in held),key=rankkey)
     return sorted(rows,key=rankkey)
 
-def merge_rows(incoming,old,held=None):
+def merge_rows(incoming,old,held=None,retained=None):
     prior={ident(r):r for r in old if r.get('mode')=='reference'}
     # Preserve exact item-name Korean evidence across rank/profile moves only if consistent.
     names={}; ambiguous=set()
@@ -108,7 +128,7 @@ def merge_rows(incoming,old,held=None):
         r.setdefault('details','')
         out.append(r)
     # Preserve held profiles byte-for-byte at the record level, including dates.
-    out.extend(r.copy() for r in old if r.get('mode')=='reference' and profile(r) in (held or {}))
+    out.extend(r.copy() for r in old if retained_record(r,held,retained))
     out.sort(key=rankkey)
     # Curated guides are not replaced by single-site reference data.
     out.extend(r.copy() for r in old if r.get('mode')=='guide')
@@ -197,11 +217,14 @@ def norg_fetch(dst):
     info=(dst/'data/info.lua').read_text('utf-8');assert_ok('flavor="Forever"' in info and 'interface=16001' in info,'upstream is not the supported Forever client')
     return commit,blobs
 
-def write_rank_data(folder,rows,oldmeta,version,checked,held):
+def write_rank_data(folder,rows,oldmeta,version,checked,held,retained=None):
     refs=[r for r in rows if r['mode']=='reference'];guides=[r for r in rows if r['mode']=='guide'];meta=dict(oldmeta)
     meta.update(profiles=len({profile(r) for r in refs}),rows=len(refs),details=sum(bool(r.get('details')) for r in refs),guideRows=len(guides),guideProfiles=len({profile(r) for r in guides}),verifiedKoreanIds=len({r['itemId'] for r in rows if r.get('nameKind')=='verified'}),checked=checked,sourceScores=sum(r.get('rankScore') is not None for r in refs))
     meta['heldProfiles']={p:True for p in held}
     meta['freshProfiles']=28-len(held)
+    meta['retainedSlots']=retained or {}
+    meta['retainedReferenceRows']=sum(retained_record(r,held,retained) for r in refs)
+    meta['currentReferenceRows']=len(refs)-meta['retainedReferenceRows']
     head=['-- Machine-collected reference rankings; reviewed guide rows preserved separately.','local _,B=...','B.legacyCatalog=B.catalog','B.catalog={}','B.rankedMeta='+lua_value(meta),'B.autoMeta='+lua_value({'version':version,'count':len(refs),'policy':'validated source reference refresh; reviewed guide rows unchanged'}),'B.autoItemIds={}']
     scores={}
     for r in rows:
@@ -211,6 +234,63 @@ def write_rank_data(folder,rows,oldmeta,version,checked,held):
     (folder/'RankedData.lua').write_text('\n'.join(head)+'\n','utf-8')
     (folder/'RankScores.lua').write_text('-- Source display scores, not simulated DPS.\nlocal _,B=...\nlocal scores='+lua_value(scores)+"\nlocal n=0\nfor _,r in ipairs(B.catalog) do if r.mode=='reference' then local k=table.concat({r.class,r.spec,r.slot,r.itemId,r.rank},':');r.rankScore=scores[k];if r.rankScore~=nil then n=n+1 end end end\nB.rankedMeta.sourceScores=n\n",'utf-8')
     return meta
+
+def patch_slot_freshness_ui(folder):
+    """Keep missing source slots visible but mark every old rank and its date."""
+    p=folder/'RankedRuntime.lua';source=p.read_text('utf-8')
+    marker='function B:RankIsRetained(row)'
+    if marker not in source:
+        anchor='function B:RankLabel(r,mode)'
+        assert_ok(source.count(anchor)==1,'rank display schema changed')
+        source=source.replace(anchor,'''function B:RankIsRetained(row)
+ if not row or row.mode~='reference' or not row.class or not row.spec then return false end
+ local m=self.rankedMeta or {};local k=row.class..':'..row.spec
+ local slots=m.retainedSlots and m.retainedSlots[k]
+ return not not ((m.heldProfiles and m.heldProfiles[k]) or (slots and slots[row.slot]))
+end
+function B:RankLabel(r,mode)
+ if self:RankIsRetained(r) then return r.rank and (r.rank..'위(이전)') or '이전 자료' end''',1)
+        anchor=" return 'ForeverWoW.gg'\nend\nfunction B:RankIsRetained"
+        assert_ok(source.count(anchor)==1,'source display schema changed')
+        source=source.replace(anchor," return self:RankIsRetained(row) and 'ForeverWoW.gg · 이전 자료' or 'ForeverWoW.gg'\nend\nfunction B:RankIsRetained",1)
+        p.write_text(source,'utf-8')
+    p=folder/'UI.lua';source=p.read_text('utf-8')
+    marker="local retained=B.rankedMeta and B.rankedMeta.retainedSlots"
+    if marker not in source:
+        anchor=" local state\n if B.db.rankSource=='raid'"
+        assert_ok(source.count(anchor)==1,'source status schema changed')
+        source=source.replace(anchor," "+marker+" and B.rankedMeta.retainedSlots[B.db.class..':'..B.db.spec]\n local state\n if B.db.rankSource=='raid'",1)
+        anchor="else state=held and '갱신 보류 · 기존 자료 유지' or '기존 독립 순위' end"
+        assert_ok(source.count(anchor)==1,'reference status schema changed')
+        source=source.replace(anchor,"else state=held and '갱신 보류 · 기존 자료 유지' or (retained and '최신 수집 · 미제공 부위 이전 자료' or '원천 순위 '..((B.rankedMeta and B.rankedMeta.checked) or '-')) end",1)
+        p.write_text(source,'utf-8')
+    p=folder/'tests/test_slot_freshness.lua'
+    p.write_text("""local B={}
+assert(loadfile(ADDON_ROOT..'RankedRuntime.lua'))('ForeverBiSAudit',B)
+B.rankedMeta={heldProfiles={['MAGE:frost']=true},retainedSlots={['SHAMAN:enhancement']={MainHand=true,OffHand=true}}}
+local function r(c,s,k,m)return {class=c,spec=s,slot=k,mode=m or 'reference',rank=1}end
+local mh=r('SHAMAN','enhancement','MainHand')
+assert(B:RankIsRetained(mh) and B:RankLabel(mh)=='1위(이전)')
+assert(B:RankSite(mh):find('이전 자료',1,true))
+local two=r('SHAMAN','enhancement','TwoHand')
+assert(not B:RankIsRetained(two) and B:RankLabel(two)=='1순위')
+assert(B:RankIsRetained(r('MAGE','frost','Head')))
+assert(not B:RankIsRetained(r('SHAMAN','enhancement','MainHand','guide')))
+assert(not B:RankIsRetained(r('SHAMAN','enhancement','MainHand','wowf')))
+print('PASS retained slot and held profile labels; other sources isolated')
+""",'utf-8')
+
+def verify_slot_policy():
+    # Exercise the precise exception; it is not permission to drop arbitrary slots.
+    p='SHAMAN:enhancement';slots=CORE_SLOTS|{'Relic'}
+    rows=[{'slot':'TwoHand'} for _ in range(10)]
+    assert reviewed_weapon_layout(p,slots,{'MainHand','OffHand'},['slot-coverage'],rows)
+    assert not reviewed_weapon_layout(p,slots-{'Back'},{'MainHand','Back'},['slot-coverage'],rows)
+    assert not reviewed_weapon_layout('MAGE:frost',slots,{'OffHand'},['slot-coverage'],rows)
+    assert not reviewed_weapon_layout(p,slots,{'OffHand'},['slot-coverage','item-overlap'],rows)
+    assert not reviewed_weapon_layout(p,slots,{'OffHand'},['slot-coverage'],rows[:1])
+    assert retained_record({'class':'SHAMAN','spec':'enhancement','slot':'MainHand','mode':'reference'},{},{p:{'MainHand':True}})
+    assert not retained_record({'class':'SHAMAN','spec':'enhancement','slot':'MainHand','mode':'guide'},{},{p:{'MainHand':True}})
 
 def apply_ui(folder):
     def update(name, changes):
@@ -261,17 +341,20 @@ def build(root):
         for p,b in data.items():dst=folder/p;dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(b)
         old,oldmeta,oldfacts,oldstats=load_package(folder,lua51)
         old_full_guides,old_full_meta=expanded_guides(folder,lua51)
-        protected_names=('WowfData.lua','RaidData.lua','RaidRuntime.lua','AcquisitionSupplement.lua','FarmTracker.lua','UI.lua','RankedRuntime.lua')
+        protected_names=('WowfData.lua','RaidData.lua','RaidRuntime.lua','AcquisitionSupplement.lua','FarmTracker.lua')
         protected={n:sha((folder/n).read_bytes()) for n in protected_names if (folder/n).exists()}
         # Run collection in empty scratch space; no stale-profile merge can enter publication.
         subprocess.run([sys.executable,str(root/'scripts/bis_ranked_snapshot.py'),'--out',str(work/'snapshot.json'),'--report',str(work/'report.json')],cwd=work,check=True,timeout=480)
         doc=json.loads((work/'snapshot.json').read_text('utf-8'));report=json.loads((work/'report.json').read_text('utf-8'))
-        held={};incoming=validate_snapshot(doc,report,old,held);rows=merge_rows(incoming,old,held)
+        verify_slot_policy()
+        held={};retained={};incoming=validate_snapshot(doc,report,old,held,retained);rows=merge_rows(incoming,old,held,retained)
+        assert_ok([r for r in rows if retained_record(r,held,retained)]==sorted([r for r in old if retained_record(r,held,retained)],key=rankkey),'retained prior ranks or dates changed')
+        assert_ok({(profile(r),r['slot'],r['itemId'],r['rank']) for r in incoming}=={(profile(r),r['slot'],r['itemId'],r['rank']) for r in rows if r['mode']=='reference' and not retained_record(r,held,retained)},'fresh source ranks not fully represented')
         assert_ok({profile(r) for r in rows if r['mode']=='reference'}==PROFILES,'merged profiles incomplete')
         for p in held:
             assert_ok([r for r in rows if r['mode']=='reference' and profile(r)==p]==sorted([r for r in old if r['mode']=='reference' and profile(r)==p],key=rankkey),'held profile changed: '+p)
         old_guides=[r for r in old if r.get('mode')=='guide'];assert_ok([r for r in rows if r['mode']=='guide']==old_guides and len(old_guides)==oldmeta['guideRows'],'curated guide rows changed')
-        meta=write_rank_data(folder,rows,oldmeta,version,checked,held)
+        meta=write_rank_data(folder,rows,oldmeta,version,checked,held,retained)
         for p in ('KoreanGameData.lua','KoreanPlaces.lua','SourceFactsData.lua'):(q/p).write_bytes(qd[p])
         commit,blobs=norg_fetch(norg)
         # Reviewed extractor loads upstream data in a restricted Lua environment.
@@ -289,10 +372,10 @@ def build(root):
         assert_ok(len(lost)<=max(3,int(len(known)*.03)),f'acquisition paths lost for {len(lost)} retained IDs; review required')
         oldfinger=semantic(old,oldfacts);newfinger=semantic(new,newfacts)
         # A timestamp or upstream commit change alone must not cause a release.
-        if oldfinger==newfinger and set(oldmeta.get('heldProfiles') or {})==set(held) and (folder/'Docs/LiveDataSync.json').exists() and (not (folder/'WowheadGuideData.lua').exists() or '-- Combined reference and guide identity coverage (computed at load)' in (folder/'WowheadGuideData.lua').read_text('utf-8')):
+        if oldfinger==newfinger and set(oldmeta.get('heldProfiles') or {})==set(held) and (oldmeta.get('retainedSlots') or {})==retained and (folder/'tests/test_slot_freshness.lua').exists() and (folder/'Docs/LiveDataSync.json').exists() and (not (folder/'WowheadGuideData.lua').exists() or '-- Combined reference and guide identity coverage (computed at load)' in (folder/'WowheadGuideData.lua').read_text('utf-8')):
             print('NO_CHANGE',entry['version'],newfinger,flush=True);return None
         # Check the exact same input would not cause a second update.
-        assert_ok(merge_rows(incoming,new,held)==new,'rank refresh is not idempotent')
+        assert_ok(merge_rows(incoming,new,held,retained)==new,'rank refresh is not idempotent')
         def edit(name,pattern,repl):
             p=folder/name;s=p.read_text('utf-8');s,n=re.subn(pattern,lambda _:repl,s,count=1);assert_ok(n==1,'version/UI anchor '+name);p.write_text(s,'utf-8')
         edit('ForeverBiSAudit.toc',r'(?m)^## Version: [^\n]+','## Version: '+version)
@@ -302,6 +385,7 @@ def build(root):
             assert_ok((folder/'tests/test_wowf.lua').exists() and 'SelectRankSource' in (folder/'UI.lua').read_text('utf-8'),'WOWF source UI/test missing')
         else:
             apply_ui(folder)
+        patch_slot_freshness_ui(folder)
         refresh_guide_metadata(folder)
         full_guides,full_meta=expanded_guides(folder,lua51)
         assert_ok(full_guides==old_full_guides,'expanded Wowhead guide records changed')
@@ -312,9 +396,9 @@ def build(root):
         guard=(folder/'tests/test_v090.lua').read_text('utf-8')
         assert_ok('rc==b.rankedMeta.rows' in guard and 'lc==b.rankedMeta.verifiedKoreanIds' in guard,'production coverage assertion absent')
         for n in ('LICENSE','NOTICE.md'):(folder/'Docs'/('NorgannonDB_'+n+'.txt')).write_bytes((norg/n).read_bytes())
-        evidence={'schema':1,'version':version,'checkedUtc':dt.datetime.now(dt.timezone.utc).isoformat(),'referenceSource':'https://foreverwow.gg/','referenceRows':meta['rows'],'profiles':28,'freshProfiles':28-len(held),'heldProfiles':held,'reviewedGuideRows':len(full_guides),'reviewedGuidePolicy':'unchanged curated guide/setup; source dates remain on rows','sourceSnapshotSha256':sha((work/'snapshot.json').read_bytes()),'sourceReport':report,'norgannonCommit':commit,'norgannonBlobs':blobs,'questGuideSha256':apps['forever-dungeon-quest-guide']['sha256'],'acquisition':stats,'lostPriorPaths':lost,'fingerprint':newfinger,'baselineVersion':entry['version'],'limitations':['Source ranks are single-site reference ranks, not measured DPS.','Community DB relationships may include Classic fallback; server availability is not guaranteed.','Manual Wowhead guide tiers are not overwritten by reference rankings.']}
+        evidence={'schema':1,'version':version,'checkedUtc':dt.datetime.now(dt.timezone.utc).isoformat(),'referenceSource':'https://foreverwow.gg/','referenceRows':meta['rows'],'profiles':28,'freshProfiles':28-len(held),'heldProfiles':held,'retainedSlots':retained,'currentReferenceRows':meta['currentReferenceRows'],'retainedReferenceRows':meta['retainedReferenceRows'],'reviewedGuideRows':len(full_guides),'reviewedGuidePolicy':'unchanged curated guide/setup; source dates remain on rows','sourceSnapshotSha256':sha((work/'snapshot.json').read_bytes()),'sourceReport':report,'norgannonCommit':commit,'norgannonBlobs':blobs,'questGuideSha256':apps['forever-dungeon-quest-guide']['sha256'],'acquisition':stats,'lostPriorPaths':lost,'fingerprint':newfinger,'baselineVersion':entry['version'],'limitations':['Source ranks are single-site reference ranks, not measured DPS.','Community DB relationships may include Classic fallback; server availability is not guaranteed.','Manual Wowhead guide tiers are not overwritten by reference rankings.']}
         (folder/'Docs/LiveDataSync.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2,sort_keys=True)+'\n','utf-8')
-        (folder/'Docs/README_LIVE_SYNC_KO.txt').write_text('관리툴 새로고침: 서버에서 검증·배포된 최신 외부 순위와 획득 자료를 확인합니다. GitHub의 주기적 수집이 실패하면 기존 버전을 유지합니다. /비스의 아이템 재조회는 게임 정보만 확인합니다. 와우헤드 전문 가이드의 수동 검증 순위는 별도로 유지하며 ForeverWoW.gg 부위별 순위와 혼합하지 않습니다. 원천 구조 변화로 보류된 특성은 기존 순위와 원래 날짜를 유지합니다.\n','utf-8')
+        (folder/'Docs/README_LIVE_SYNC_KO.txt').write_text('관리툴 새로고침: 서버에서 검증·배포된 최신 외부 순위와 획득 자료를 확인합니다. GitHub의 주기적 수집이 실패하면 기존 버전을 유지합니다. /비스의 아이템 재조회는 게임 정보만 확인합니다. 와우헤드 전문 가이드의 수동 검증 순위는 별도로 유지하며 ForeverWoW.gg 부위별 순위와 혼합하지 않습니다. 원천 구조 변화로 보류된 특성 및 원천이 더 이상 제공하지 않는 무기 부위는 이전 순위 표시와 기존 날짜를 유지합니다. 정상 수집 부위만 최신 순위로 표시합니다.\n','utf-8')
         toc=(folder/'ForeverBiSAudit.toc').read_text('utf-8')
         for eng in (lua51,luajit21):
             test_names=tuple(p.name for p in sorted((folder/'tests').glob('test_*.lua')))
@@ -338,7 +422,7 @@ def build(root):
                     info=zipfile.ZipInfo(PREFIX+p.relative_to(folder).as_posix(),(2026,12,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.create_system=3;info.external_attr=0o100644<<16;z.writestr(info,p.read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
         with zipfile.ZipFile(dest) as z:assert_ok(z.testzip() is None,'ZIP CRC')
         base.unlink() # only candidate working tree; prior Release remains untouched
-        state={'archive':dest.name,'sha256':sha(dest.read_bytes()),'version':version,'oldVersion':entry['version'],'oldSha256':entry['sha256'],'fingerprint':newfinger,'coverage':stats,'referenceRows':meta['rows'],'profiles':28,'freshProfiles':28-len(held),'heldProfiles':held,'guideRows':len(full_guides)}
+        state={'archive':dest.name,'sha256':sha(dest.read_bytes()),'version':version,'oldVersion':entry['version'],'oldSha256':entry['sha256'],'fingerprint':newfinger,'coverage':stats,'referenceRows':meta['rows'],'profiles':28,'freshProfiles':28-len(held),'heldProfiles':held,'retainedSlots':retained,'currentReferenceRows':meta['currentReferenceRows'],'retainedReferenceRows':meta['retainedReferenceRows'],'guideRows':len(full_guides)}
         (root/'bis-sync/live_candidate.json').write_text(json.dumps(state,ensure_ascii=False,indent=2)+'\n','utf-8')
         print('CANDIDATE',json.dumps(state,ensure_ascii=False,sort_keys=True),flush=True)
         return state
