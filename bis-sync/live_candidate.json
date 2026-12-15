@@ -1,10 +1,10 @@
 {
-  "archive": "ForeverBiSAudit_Forever_v0.11.4_LiveDataSync.zip",
-  "sha256": "01d3d8bea4e2d31708fd8238e538ab11e5f8fa0eef43355195220ad3c0775c0d",
-  "version": "0.11.4",
-  "oldVersion": "0.11.3",
-  "oldSha256": "55ba7719db06392c9618ba74c59870f986a1a26cd9b286cd1742799b41bde021",
-  "fingerprint": "eb330229a5777e2f09325ecc83ea7dd5848f388ab9c2362f526994e337327c1e",
+  "archive": "ForeverBiSAudit_Forever_v0.11.5_LiveDataSync.zip",
+  "sha256": "0b0acc201063f4911d8b2d70211e5f574ffbc42449c801ff09d0694a30d4352c",
+  "version": "0.11.5",
+  "oldVersion": "0.11.4",
+  "oldSha256": "01d3d8bea4e2d31708fd8238e538ab11e5f8fa0eef43355195220ad3c0775c0d",
+  "fingerprint": "0462b95d1607596a27346b1995b32cc68c925d5b05dea425ad607b00c72d90a9",
   "coverage": {
     "paths": 1035,
     "koNames": 891,
