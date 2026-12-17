@@ -1,9 +1,9 @@
 {
-  "archive": "ForeverBiSAudit_Forever_v0.11.6_LiveDataSync.zip",
-  "sha256": "494a629b51a5dbc2358d185ff911123ec619ec6043085d7ef44f6a1c45c56416",
-  "version": "0.11.6",
-  "oldVersion": "0.11.5",
-  "oldSha256": "0b0acc201063f4911d8b2d70211e5f574ffbc42449c801ff09d0694a30d4352c",
+  "archive": "ForeverBiSAudit_Forever_v0.11.7_LiveDataSync.zip",
+  "sha256": "cc48142e933cecef41fb6037e754c695314ad6d7348dde57f39d70c0605e658a",
+  "version": "0.11.7",
+  "oldVersion": "0.11.6",
+  "oldSha256": "494a629b51a5dbc2358d185ff911123ec619ec6043085d7ef44f6a1c45c56416",
   "fingerprint": "7a2d37de43f759be2d97b773eb51686894836253b384f80166a228d910417f4f",
   "coverage": {
     "paths": 1046,
@@ -23,8 +23,30 @@
   },
   "referenceRows": 4326,
   "profiles": 28,
-  "freshProfiles": 28,
-  "heldProfiles": {},
+  "freshProfiles": 25,
+  "heldProfiles": {
+    "WARRIOR:arms": {
+      "reasons": [
+        "source-unavailable"
+      ],
+      "previousRows": 140,
+      "sourceRows": 0
+    },
+    "WARRIOR:fury": {
+      "reasons": [
+        "source-unavailable"
+      ],
+      "previousRows": 160,
+      "sourceRows": 0
+    },
+    "WARRIOR:protection": {
+      "reasons": [
+        "source-unavailable"
+      ],
+      "previousRows": 150,
+      "sourceRows": 0
+    }
+  },
   "retainedSlots": {
     "DRUID:feral-bear": {
       "MainHand": true,
@@ -51,7 +73,7 @@
       "OffHand": true
     }
   },
-  "currentReferenceRows": 4206,
-  "retainedReferenceRows": 120,
+  "currentReferenceRows": 3756,
+  "retainedReferenceRows": 570,
   "guideRows": 1370
 }
