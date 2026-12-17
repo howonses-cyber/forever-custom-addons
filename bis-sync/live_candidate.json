@@ -1,52 +1,30 @@
 {
-  "archive": "ForeverBiSAudit_Forever_v0.11.7_LiveDataSync.zip",
-  "sha256": "cc48142e933cecef41fb6037e754c695314ad6d7348dde57f39d70c0605e658a",
-  "version": "0.11.7",
-  "oldVersion": "0.11.6",
-  "oldSha256": "494a629b51a5dbc2358d185ff911123ec619ec6043085d7ef44f6a1c45c56416",
-  "fingerprint": "7a2d37de43f759be2d97b773eb51686894836253b384f80166a228d910417f4f",
+  "archive": "ForeverBiSAudit_Forever_v0.11.8_LiveDataSync.zip",
+  "sha256": "9c0be93f46bdb9afeba07cb01289e598a730d3cc99fa4307c14fdb5d9bdbc4d3",
+  "version": "0.11.8",
+  "oldVersion": "0.11.7",
+  "oldSha256": "cc48142e933cecef41fb6037e754c695314ad6d7348dde57f39d70c0605e658a",
+  "fingerprint": "9c53ce5b4d1a7cecda284aa824b171ad9018888dc8b5fa2b426d73168014383d",
   "coverage": {
-    "paths": 1046,
-    "koNames": 900,
-    "ids": 1169,
+    "paths": 1045,
+    "koNames": 899,
+    "ids": 1168,
     "identityMismatch": 48,
     "rows": 4451,
     "variants": 0,
     "existingPaths": 0,
     "unresolved": 68,
-    "rowsWithPaths": 3733,
+    "rowsWithPaths": 3732,
     "missing": 7,
     "oldBlankResolved": 294,
     "oldBlankRows": 517,
     "coveredUnknownRows": 514,
-    "matched": 1114
+    "matched": 1113
   },
   "referenceRows": 4326,
   "profiles": 28,
-  "freshProfiles": 25,
-  "heldProfiles": {
-    "WARRIOR:arms": {
-      "reasons": [
-        "source-unavailable"
-      ],
-      "previousRows": 140,
-      "sourceRows": 0
-    },
-    "WARRIOR:fury": {
-      "reasons": [
-        "source-unavailable"
-      ],
-      "previousRows": 160,
-      "sourceRows": 0
-    },
-    "WARRIOR:protection": {
-      "reasons": [
-        "source-unavailable"
-      ],
-      "previousRows": 150,
-      "sourceRows": 0
-    }
-  },
+  "freshProfiles": 28,
+  "heldProfiles": {},
   "retainedSlots": {
     "DRUID:feral-bear": {
       "MainHand": true,
@@ -73,7 +51,7 @@
       "OffHand": true
     }
   },
-  "currentReferenceRows": 3756,
-  "retainedReferenceRows": 570,
+  "currentReferenceRows": 4206,
+  "retainedReferenceRows": 120,
   "guideRows": 1370
 }
