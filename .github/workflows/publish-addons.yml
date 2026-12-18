@@ -233,33 +233,31 @@ jobs:
           python3 scripts/party_in_raid/tests/test_party.py \
             --addon-root scripts/party_in_raid/ForeverPartyInRaid
 
-      - name: Verify Forever Smart Interact V1.2.1
+      - name: Verify Forever Smart Interact V1.2.2
         id: smart
         run: |
           set -euo pipefail
           python - <<'PY'
           import base64, hashlib, io, json, os, pathlib, tempfile, zipfile
           from lupa import lua51, luajit21
-          name='ForeverSmartInteract_Forever_v1.2.1_FastMountAuto.zip'
-          expected='ad30112cbadd975ec587e6543bddf062817ffa2b73efc7f7ae3e111830b68316'
+          name='ForeverSmartInteract_Forever_v1.2.2_EmptyTotemReset.zip'
+          expected='28aaad773c5bd6ae3cd6b0db3467601f20671412876d7258a8ecf417550f5a17'
           old=next(a for a in json.load(open('catalog.json'))['apps'] if a['id']=='forever-smart-interact')
           p=pathlib.Path('addons')/name
-          assert p.stat().st_size==69171 and hashlib.sha256(p.read_bytes()).hexdigest()==expected
-          if old['version']=='1.2.1':
+          assert p.stat().st_size==73390 and hashlib.sha256(p.read_bytes()).hexdigest()==expected
+          if old['version']=='1.2.2':
               assert old['sha256']==expected and old['archive']==name
               with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('changed=false\n')
           else:
-              assert old['version']=='1.2.0' and old['sha256']=='6aad4faa89570acfb046498d9e76e3a5072d86efb0cd7a5a5680467639d69445'
-              prior=base64.b64decode(pathlib.Path('scripts/smart_interact_v120.b64').read_text().strip(),validate=True)
-              assert len(prior)==66814 and hashlib.sha256(prior).hexdigest()==old['sha256']
+              assert old['version']=='1.2.1' and old['sha256']=='ad30112cbadd975ec587e6543bddf062817ffa2b73efc7f7ae3e111830b68316'
               assert not (pathlib.Path('addons')/old['archive']).exists()
               with tempfile.TemporaryDirectory() as td:
                   with zipfile.ZipFile(p) as z:
-                      assert z.testzip() is None and len(z.namelist())==10
+                      assert z.testzip() is None and len([n for n in z.namelist() if not n.endswith('/')])==10
                       assert all(n.startswith('ForeverSmartInteract/') and '..' not in pathlib.PurePosixPath(n).parts for n in z.namelist())
-                      assert '## Version: 1.2.1' in z.read('ForeverSmartInteract/ForeverSmartInteract.toc').decode().splitlines()
-                      with zipfile.ZipFile(io.BytesIO(prior)) as prev:
-                          assert z.read('ForeverSmartInteract/Totems.lua')==prev.read('ForeverSmartInteract/Totems.lua')
+                      assert '## Version: 1.2.2' in z.read('ForeverSmartInteract/ForeverSmartInteract.toc').decode().splitlines()
+                      for name, digest in {'Core.lua':'e9d99f66bfa99cc60c83556e2402f2774c6cc53c16df9ee0d1a34fb23705d081','UI.lua':'ceb756638e748e02435bf35662f240840c08fad7d8e4bf40fae67394d85882dd','tests/test.lua':'044c408e621027c9d04a4651fa67926b9e39aad0d1f51af689a16c01693df843'}.items():
+                          assert hashlib.sha256(z.read('ForeverSmartInteract/'+name)).hexdigest()==digest
                       z.extractall(td)
                   root=pathlib.Path(td)/'ForeverSmartInteract'
                   for engine in (lua51,luajit21):
@@ -635,11 +633,11 @@ jobs:
               a=new['forever-party-finder']
               assert a['version']=='1.0.14' and a['folders']==old['forever-party-finder']['folders']==['ForeverPartyFinder'] and a['sha256']=='4bb2b080d11700fa87d511b7df97e0254eb5625b39b96b6a3ad5acfbc4c36484' and a['archive']=='ForeverPartyFinder_Forever_v1.0.14_WhisperFix.zip'
           elif smart:
-              assert smart_id in old and old[smart_id]['version']=='1.2.0'
+              assert smart_id in old and old[smart_id]['version']=='1.2.1'
               assert set(new) == set(old), 'unexpected addon set change'
               a = new[smart_id]
-              assert a['version']=='1.2.1' and a['folders']==old[smart_id]['folders']==['ForeverSmartInteract']
-              assert a['sha256']=='ad30112cbadd975ec587e6543bddf062817ffa2b73efc7f7ae3e111830b68316' and a['archive']=='ForeverSmartInteract_Forever_v1.2.1_FastMountAuto.zip'
+              assert a['version']=='1.2.2' and a['folders']==old[smart_id]['folders']==['ForeverSmartInteract']
+              assert a['sha256']=='28aaad773c5bd6ae3cd6b0db3467601f20671412876d7258a8ecf417550f5a17' and a['archive']=='ForeverSmartInteract_Forever_v1.2.2_EmptyTotemReset.zip'
           else:
               assert set(new) == set(old), 'unexpected addon set change'
               candidate = json.load(open('bis-sync/live_candidate.json'))
