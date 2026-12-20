@@ -472,6 +472,8 @@ jobs:
             cp verified_bis/addons/ForeverBiSAudit_Forever_v0.10.1_LiveDataSync.zip addons/
             cp verified_bis/bis-sync/live_candidate.json bis-sync/
             rm -f addons/ForeverBiSAudit_Forever_v0.10.0_AcquisitionRefresh.zip
+          elif test "$old_version" = 0.11.8 && test -f scripts/bis_v0119_tooltip_delta.json.gz.b64; then
+            python scripts/build_bis_tooltip_v0119.py
           elif test "$old_version" = 0.10.11 && test -f scripts/bis_v0110_exact_delta.gz.b64; then
             python scripts/build_bis_raid_v0110.py
           elif test "$old_version" = 0.10.2; then
