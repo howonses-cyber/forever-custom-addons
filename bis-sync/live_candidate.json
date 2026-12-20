@@ -1,57 +1,7 @@
 {
-  "archive": "ForeverBiSAudit_Forever_v0.11.8_LiveDataSync.zip",
-  "sha256": "9c0be93f46bdb9afeba07cb01289e598a730d3cc99fa4307c14fdb5d9bdbc4d3",
-  "version": "0.11.8",
-  "oldVersion": "0.11.7",
-  "oldSha256": "cc48142e933cecef41fb6037e754c695314ad6d7348dde57f39d70c0605e658a",
-  "fingerprint": "9c53ce5b4d1a7cecda284aa824b171ad9018888dc8b5fa2b426d73168014383d",
-  "coverage": {
-    "paths": 1045,
-    "koNames": 899,
-    "ids": 1168,
-    "identityMismatch": 48,
-    "rows": 4451,
-    "variants": 0,
-    "existingPaths": 0,
-    "unresolved": 68,
-    "rowsWithPaths": 3732,
-    "missing": 7,
-    "oldBlankResolved": 294,
-    "oldBlankRows": 517,
-    "coveredUnknownRows": 514,
-    "matched": 1113
-  },
-  "referenceRows": 4326,
-  "profiles": 28,
-  "freshProfiles": 28,
-  "heldProfiles": {},
-  "retainedSlots": {
-    "DRUID:feral-bear": {
-      "MainHand": true,
-      "OffHand": true
-    },
-    "DRUID:feral-cat": {
-      "MainHand": true,
-      "OffHand": true
-    },
-    "HUNTER:beast-mastery": {
-      "MainHand": true,
-      "OffHand": true
-    },
-    "HUNTER:marksmanship": {
-      "MainHand": true,
-      "OffHand": true
-    },
-    "HUNTER:survival": {
-      "MainHand": true,
-      "OffHand": true
-    },
-    "SHAMAN:enhancement": {
-      "MainHand": true,
-      "OffHand": true
-    }
-  },
-  "currentReferenceRows": 4206,
-  "retainedReferenceRows": 120,
-  "guideRows": 1370
+  "archive": "ForeverBiSAudit_Forever_v0.11.9_LiveDataSync.zip",
+  "version": "0.11.9",
+  "sha256": "c4a08dc923928619d2cff24b0561c35c4ad0c1246ac18a9332980890da062ac8",
+  "oldVersion": "0.11.8",
+  "oldSha256": "9c0be93f46bdb9afeba07cb01289e598a730d3cc99fa4307c14fdb5d9bdbc4d3"
 }
