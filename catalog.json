@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "revision": 100242,
+  "revision": 100250,
   "channel": "stable-custom-online",
-  "publishedAt": "2026-12-21T08:42:05Z",
+  "publishedAt": "2026-12-24T06:00:57Z",
   "publisher": "ForeverAddonManager",
   "apps": [
     {
@@ -16,7 +16,7 @@
       "archive": "EllesmereNPCTitles_Forever_v1.1.0_Gold.zip",
       "sha256": "399bd76d29f79c7513e0487f9f8c5589a2b7ddc8fd37d6b94c2bfb246e4e462c",
       "size": 5952,
-      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100242-run50762411436-try1/EllesmereNPCTitles_Forever_v1.1.0_Gold.zip",
+      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100250-run51522312616-try1/EllesmereNPCTitles_Forever_v1.1.0_Gold.zip",
       "dependencies": [
         "EllesmereUINameplates"
       ],
@@ -39,7 +39,7 @@
       "archive": "EUI_InstanceFriendlyAuto_ClassColors_v1.2_REBUILT.zip",
       "sha256": "2859f6d0192f8384a841490e3a54d0d8cb5999a997cdd77830ae3d4b1a793b06",
       "size": 4143,
-      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100242-run50762411436-try1/EUI_InstanceFriendlyAuto_ClassColors_v1.2_REBUILT.zip",
+      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100250-run51522312616-try1/EUI_InstanceFriendlyAuto_ClassColors_v1.2_REBUILT.zip",
       "dependencies": [],
       "optionalDependencies": [],
       "installPolicy": "managed",
@@ -53,14 +53,14 @@
       "id": "forever-bi-saudit",
       "title": "포에버 특성별 BiS · 장비 비교",
       "kind": "custom",
-      "version": "0.11.9",
+      "version": "0.11.10",
       "folders": [
         "ForeverBiSAudit"
       ],
-      "archive": "ForeverBiSAudit_Forever_v0.11.9_LiveDataSync.zip",
-      "sha256": "c4a08dc923928619d2cff24b0561c35c4ad0c1246ac18a9332980890da062ac8",
-      "size": 638749,
-      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100242-run50762411436-try1/ForeverBiSAudit_Forever_v0.11.9_LiveDataSync.zip",
+      "archive": "ForeverBiSAudit_Forever_v0.11.10_LiveDataSync.zip",
+      "sha256": "dce49797898c761d35c1f0b71d8db9fde3f9c1adb21dfd5ab60c6df8e8df7e53",
+      "size": 638027,
+      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100250-run51522312616-try1/ForeverBiSAudit_Forever_v0.11.10_LiveDataSync.zip",
       "dependencies": [],
       "optionalDependencies": [
         "EllesmereUI",
@@ -70,7 +70,7 @@
         "Pawn"
       ],
       "installPolicy": "managed",
-      "treeSha256": "5685409e5c9e1d20f4fb118f8878166cf01542663cd2538a2e50fa7baa342b06",
+      "treeSha256": "af763355e95cfce596b4f6439a4a63b95c7cab8fa040e4997021047446d1ef62",
       "fileCount": 63,
       "versionFolders": [
         "ForeverBiSAudit"
@@ -87,7 +87,7 @@
       "archive": "ForeverDungeonNavigator_Forever_v1.1.2_MultiMapJourneyGuard.zip",
       "sha256": "6a6c4dcaf0ac55c8f0a4ed37bf251e822da3d292171f32f61f535ca00c616f11",
       "size": 40227,
-      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100242-run50762411436-try1/ForeverDungeonNavigator_Forever_v1.1.2_MultiMapJourneyGuard.zip",
+      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100250-run51522312616-try1/ForeverDungeonNavigator_Forever_v1.1.2_MultiMapJourneyGuard.zip",
       "dependencies": [],
       "optionalDependencies": [
         "ForeverDungeonRoutes"
@@ -110,7 +110,7 @@
       "archive": "ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip",
       "sha256": "2eaac681e74ab4b707011f902633c835c32c0f86c13d792d32ac822eb053838c",
       "size": 4180965,
-      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100242-run50762411436-try1/ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip",
+      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100250-run51522312616-try1/ForeverQuestGuide_Forever_v3.0.7_PreparationGroups.zip",
       "dependencies": [],
       "optionalDependencies": [
         "QuestieDB",
@@ -138,7 +138,7 @@
       "archive": "ForeverFarmLedger_Forever_v1.1.0_PolishedUI.zip",
       "sha256": "828c4e5fe464dbfbd27e9966994f0de43640f0bed0f7a589f491a129a67b1a2a",
       "size": 20873,
-      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100242-run50762411436-try1/ForeverFarmLedger_Forever_v1.1.0_PolishedUI.zip",
+      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100250-run51522312616-try1/ForeverFarmLedger_Forever_v1.1.0_PolishedUI.zip",
       "dependencies": [],
       "optionalDependencies": [
         "Auctionator"
@@ -161,7 +161,7 @@
       "archive": "ForeverInstanceTracker_Forever_v1.9.6_CombatReturnClock.zip",
       "sha256": "3d84bbfb398524bf0415d8385d227da3b642c70674a4179d4c2cb2cfc2c3ad34",
       "size": 112184,
-      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100242-run50762411436-try1/ForeverInstanceTracker_Forever_v1.9.6_CombatReturnClock.zip",
+      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100250-run51522312616-try1/ForeverInstanceTracker_Forever_v1.9.6_CombatReturnClock.zip",
       "dependencies": [],
       "optionalDependencies": [],
       "installPolicy": "managed",
@@ -182,7 +182,7 @@
       "archive": "ForeverNameplateDistance_Forever_v1.0.0.zip",
       "sha256": "f284d73fae030723a7c3fc553f7cf9e1588784f883fd05ade0cc38281f3b92f8",
       "size": 5076,
-      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100242-run50762411436-try1/ForeverNameplateDistance_Forever_v1.0.0.zip",
+      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100250-run51522312616-try1/ForeverNameplateDistance_Forever_v1.0.0.zip",
       "dependencies": [],
       "optionalDependencies": [
         "EllesmereUINameplates"
@@ -205,7 +205,7 @@
       "archive": "ForeverPartyFinder_Forever_v1.0.14_WhisperFix.zip",
       "sha256": "4bb2b080d11700fa87d511b7df97e0254eb5625b39b96b6a3ad5acfbc4c36484",
       "size": 75019,
-      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100242-run50762411436-try1/ForeverPartyFinder_Forever_v1.0.14_WhisperFix.zip",
+      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100250-run51522312616-try1/ForeverPartyFinder_Forever_v1.0.14_WhisperFix.zip",
       "dependencies": [],
       "optionalDependencies": [],
       "installPolicy": "managed",
@@ -226,7 +226,7 @@
       "archive": "ForeverPartyInRaid_v1.1.0_EUI_NativePartyFrames.zip",
       "sha256": "3046e8dc20264604b594b06ba1cb90b9ce771122204baddc95be5ad20d41451a",
       "size": 14536,
-      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100242-run50762411436-try1/ForeverPartyInRaid_v1.1.0_EUI_NativePartyFrames.zip",
+      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100250-run51522312616-try1/ForeverPartyInRaid_v1.1.0_EUI_NativePartyFrames.zip",
       "dependencies": [],
       "optionalDependencies": [
         "EllesmereUI",
@@ -250,7 +250,7 @@
       "archive": "ForeverRegionFinder_v2.5.2.zip",
       "sha256": "1cb8441a6e18d09ec9637d1a71b94b2d7efa78f94485dd2c6093c2627e4c3432",
       "size": 26418,
-      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100242-run50762411436-try1/ForeverRegionFinder_v2.5.2.zip",
+      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100250-run51522312616-try1/ForeverRegionFinder_v2.5.2.zip",
       "dependencies": [],
       "optionalDependencies": [
         "QuestieDB",
@@ -277,7 +277,7 @@
       "archive": "ForeverSmartInteract_Forever_v1.2.2_EmptyTotemReset.zip",
       "sha256": "28aaad773c5bd6ae3cd6b0db3467601f20671412876d7258a8ecf417550f5a17",
       "size": 73390,
-      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100242-run50762411436-try1/ForeverSmartInteract_Forever_v1.2.2_EmptyTotemReset.zip",
+      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100250-run51522312616-try1/ForeverSmartInteract_Forever_v1.2.2_EmptyTotemReset.zip",
       "dependencies": [],
       "optionalDependencies": [
         "HarvestMate"
@@ -300,7 +300,7 @@
       "archive": "ForeverTradeFinder_Forever_v1.0.3_RecruitmentGuard.zip",
       "sha256": "bcf9fc567c3ffbdb602ef5eba74daae5214e5640856c5d53f0eea880686c1d8f",
       "size": 27740,
-      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100242-run50762411436-try1/ForeverTradeFinder_Forever_v1.0.3_RecruitmentGuard.zip",
+      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100250-run51522312616-try1/ForeverTradeFinder_Forever_v1.0.3_RecruitmentGuard.zip",
       "dependencies": [],
       "optionalDependencies": [],
       "installPolicy": "managed",
@@ -321,7 +321,7 @@
       "archive": "ForeverWatchRadar_Forever_v1.6.2_QuietFriendAlerts.zip",
       "sha256": "7936fcfac3ce61eba5b382178866f2a145a8ddce72255323b30293be658e1569",
       "size": 31858,
-      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100242-run50762411436-try1/ForeverWatchRadar_Forever_v1.6.2_QuietFriendAlerts.zip",
+      "url": "https://github.com/howonses-cyber/forever-custom-addons/releases/download/addons-r100250-run51522312616-try1/ForeverWatchRadar_Forever_v1.6.2_QuietFriendAlerts.zip",
       "dependencies": [],
       "optionalDependencies": [],
       "installPolicy": "managed",
